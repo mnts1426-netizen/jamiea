@@ -1,0 +1,32 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function isAdmin() { return signedIn() && me().role == 'admin'; }
+    function isActive() { return signedIn() && (me().status == 'approved' || me().role == 'admin'); }
+
+    match /users/{uid} {
+      // A student creates their own profile, always as a pending student on the free plan.
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.role == 'student'
+        && request.resource.data.plan == 'free';
+      allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      // Students may change their name only; status, role and plan are set by the owner.
+      allow update: if isAdmin()
+        || (signedIn() && request.auth.uid == uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name']));
+      allow delete: if isAdmin();
+
+      // Usage counters are written by the server only.
+      match /usage/{day} {
+        allow read: if signedIn() && request.auth.uid == uid;
+        allow write: if false;
+      }
+      match /{col}/{doc} {
+        allow read, write: if signedIn() && request.auth.uid == uid && isActive() && col != 'usage';
+      }
+    }
+  }
+}
