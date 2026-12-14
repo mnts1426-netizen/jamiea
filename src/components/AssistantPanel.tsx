@@ -16,7 +16,10 @@ export function AssistantPanel({ open, onClose, subject }: { open: boolean; onCl
   const [error, setError] = useState("");
   const end = useRef<HTMLDivElement>(null);
 
-  useEffect(() => end.current?.scrollIntoView({ behavior: "smooth" }), [msgs, busy]);
+  useEffect(() => {
+    // Newer browsers return a Promise from scrollIntoView; an effect must return nothing or a cleanup function.
+    end.current?.scrollIntoView({ behavior: "smooth" });
+  }, [msgs, busy]);
 
   const send = async () => {
     const text = input.trim();
