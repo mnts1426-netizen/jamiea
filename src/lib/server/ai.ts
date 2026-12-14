@@ -1,0 +1,67 @@
+import "server-only";
+import { GoogleGenAI, type Part } from "@google/genai";
+import { FieldValue } from "firebase-admin/firestore";
+import { adminDb, HttpError } from "./firebase-admin";
+
+// Gemini has a free tier (Google AI Studio key). The model can be changed from .env without touching the code.
+export const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+
+let client: GoogleGenAI | undefined;
+export const gemini = () => (client ??= new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY }));
+
+/** Daily AI requests per plan. The owner will set the final numbers; these keep the free tier from running out. */
+const DAILY_LIMIT: Record<string, number> = { free: 15, basic: 50, premium: 150 };
+
+export async function spendQuota(uid: string, plan: string): Promise<void> {
+  const day = new Date().toISOString().slice(0, 10);
+  const ref = adminDb().doc(`users/${uid}/usage/${day}`);
+  const limit = DAILY_LIMIT[plan] ?? DAILY_LIMIT.free;
+  await adminDb().runTransaction(async (tx) => {
+    const used = Number((await tx.get(ref)).data()?.count ?? 0);
+    if (used >= limit) throw new HttpError(429, "daily limit reached");
+    tx.set(ref, { count: FieldValue.increment(1) }, { merge: true });
+  });
+}
+
+const SUPPORTED = ["application/pdf", "image/png", "image/jpeg", "image/webp"];
+
+/** The uploaded file as a part Gemini can read. */
+export function filePart(contentType: string, data: string): Part {
+  if (!SUPPORTED.includes(contentType)) throw new HttpError(415, "unsupported file type");
+  return { inlineData: { mimeType: contentType, data } };
+}
+
+export const languageName = (locale: unknown) => (locale === "en" ? "English" : "Arabic");
+
+/** Runs one Gemini request and returns its text, or throws a clear error when it was blocked or empty. */
+export async function generate(opts: {
+  system: string;
+  parts: Part[] | { role: "user" | "model"; parts: Part[] }[];
+  json?: object;
+  maxOutputTokens?: number;
+}): Promise<string> {
+  const contents = Array.isArray(opts.parts) && opts.parts.length && "role" in opts.parts[0]!
+    ? (opts.parts as { role: "user" | "model"; parts: Part[] }[])
+    : [{ role: "user" as const, parts: opts.parts as Part[] }];
+  let res;
+  try {
+    res = await gemini().models.generateContent({
+      model: MODEL,
+      contents,
+      config: {
+        systemInstruction: opts.system,
+        maxOutputTokens: opts.maxOutputTokens ?? 16000,
+        ...(opts.json ? { responseMimeType: "application/json", responseJsonSchema: opts.json } : {}),
+      },
+    });
+  } catch (e) {
+    const status = (e as { status?: number }).status;
+    // 429 from Google means the free tier's limit for now is used up.
+    if (status === 429) throw new HttpError(503, "ai busy, try again shortly");
+    throw e;
+  }
+  if (res.promptFeedback?.blockReason) throw new HttpError(422, "request declined");
+  const text = res.text?.trim();
+  if (!text) throw new HttpError(502, "empty answer");
+  return text;
+}

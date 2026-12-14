@@ -1,0 +1,47 @@
+import { z } from "zod";
+import { errorResponse, readOwnFile, requireStudent, adminDb, HttpError } from "@/lib/server/firebase-admin";
+import { filePart, generate, languageName, spendQuota } from "@/lib/server/ai";
+
+const Body = z.object({
+  fileId: z.string().min(1).optional(),
+  text: z.string().max(100_000).optional(),
+  level: z.enum(["short", "medium", "detailed"]).default("medium"),
+  locale: z.enum(["ar", "en"]).default("ar"),
+});
+
+const LENGTH = {
+  short: "a short summary: the 5 to 8 most important points only",
+  medium: "a medium summary: the main ideas of each section, with key definitions and formulas",
+  detailed: "a detailed study summary: every section, definitions, formulas, examples and what is likely to come in the exam",
+};
+
+export async function POST(req: Request) {
+  try {
+    const { uid, plan } = await requireStudent(req);
+    const body = Body.parse(await req.json());
+    if (!body.fileId && !body.text) throw new HttpError(400, "fileId or text required");
+
+    // A summary already made for this file and level is returned without a new AI call.
+    const fileRef = body.fileId ? adminDb().doc(`users/${uid}/files/${body.fileId}`) : null;
+    const cached = fileRef ? (await fileRef.get()).data()?.summaries?.[`${body.locale}_${body.level}`] : undefined;
+    if (cached) return Response.json({ summary: cached });
+
+    await spendQuota(uid, plan);
+    const material = body.fileId
+      ? filePart(...(await readOwnFile(uid, body.fileId).then((f) => [f.contentType, f.data] as const)))
+      : { text: `<material>\n${body.text}\n</material>` };
+
+    const summary = await generate({
+      system:
+        "You are a study assistant for university students at King Khalid University. " +
+        "You write clear, well organised study summaries in Markdown, with headings and bullet points. " +
+        "Stay faithful to the material: do not add facts that are not in it.",
+      parts: [material, { text: `Write ${LENGTH[body.level]} of this material, in ${languageName(body.locale)}.` }],
+      maxOutputTokens: 32000,
+    });
+    if (fileRef) await fileRef.set({ summaries: { [`${body.locale}_${body.level}`]: summary } }, { merge: true });
+    return Response.json({ summary });
+  } catch (e) {
+    return errorResponse(e);
+  }
+}

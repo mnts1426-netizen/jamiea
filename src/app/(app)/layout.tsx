@@ -1,0 +1,11 @@
+import { Suspense, type ReactNode } from "react";
+import { AppShell } from "@/components/AppShell";
+
+// The student area depends on the signed-in user, so it renders in the browser.
+export default function AppLayout({ children }: { children: ReactNode }) {
+  return (
+    <Suspense>
+      <AppShell>{children}</AppShell>
+    </Suspense>
+  );
+}

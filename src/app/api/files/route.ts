@@ -1,0 +1,50 @@
+import { z } from "zod";
+import { adminDb, errorResponse, HttpError, requireStudent } from "@/lib/server/firebase-admin";
+import { bucket } from "@/lib/server/storage";
+
+const MAX = 20 * 1024 * 1024;
+const TYPES = ["application/pdf", "image/png", "image/jpeg", "image/webp"] as const;
+
+const Body = z.discriminatedUnion("action", [
+  // Before uploading: a one-time link to put one file in the student's own folder.
+  z.object({ action: z.literal("upload"), name: z.string().min(1).max(200), contentType: z.enum(TYPES), size: z.number().int().positive() }),
+  // To open a file: a link that works for one hour.
+  z.object({ action: z.literal("open"), fileId: z.string().min(1) }),
+  z.object({ action: z.literal("delete"), fileId: z.string().min(1) }),
+]);
+
+async function ownPath(uid: string, fileId: string): Promise<string> {
+  const meta = (await adminDb().doc(`users/${uid}/files/${fileId}`).get()).data();
+  if (!meta) throw new HttpError(404, "file not found");
+  const path = String(meta.path);
+  if (!path.startsWith(`users/${uid}/`)) throw new HttpError(403, "forbidden");
+  return path;
+}
+
+export async function POST(req: Request) {
+  try {
+    const { uid } = await requireStudent(req);
+    const body = Body.parse(await req.json());
+
+    if (body.action === "upload") {
+      if (body.size > MAX) throw new HttpError(413, "file too big");
+      const safe = body.name.replace(/[^\p{L}\p{N}._-]+/gu, "_").slice(-120);
+      const path = `users/${uid}/${Date.now()}-${safe}`;
+      const { data, error } = await bucket().createSignedUploadUrl(path);
+      if (error || !data) throw new Error(error?.message ?? "no upload link");
+      return Response.json({ path, token: data.token });
+    }
+
+    const path = await ownPath(uid, body.fileId);
+    if (body.action === "open") {
+      const { data, error } = await bucket().createSignedUrl(path, 3600);
+      if (error || !data) throw new HttpError(404, "file missing in storage");
+      return Response.json({ url: data.signedUrl });
+    }
+
+    await bucket().remove([path]);
+    return Response.json({ ok: true });
+  } catch (e) {
+    return errorResponse(e);
+  }
+}

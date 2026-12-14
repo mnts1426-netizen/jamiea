@@ -1,0 +1,57 @@
+import "server-only";
+import { cert, getApps, initializeApp, applicationDefault, type App } from "firebase-admin/app";
+import { getAuth } from "firebase-admin/auth";
+import { getFirestore } from "firebase-admin/firestore";
+
+function adminApp(): App {
+  if (getApps().length) return getApps()[0]!;
+  // FIREBASE_SERVICE_ACCOUNT holds the service-account JSON, as is or base64 encoded (for hosting).
+  // On your own computer, GOOGLE_APPLICATION_CREDENTIALS can point to the downloaded JSON file instead.
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT?.trim();
+  const json = raw ? (raw.startsWith("{") ? raw : Buffer.from(raw, "base64").toString("utf8")) : "";
+  const credential = json ? cert(JSON.parse(json)) : applicationDefault();
+  return initializeApp({ credential });
+}
+
+export const adminAuth = () => getAuth(adminApp());
+export const adminDb = () => getFirestore(adminApp());
+
+export class HttpError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+/** Checks the caller's sign-in token and that the owner has activated their account. */
+export async function requireStudent(req: Request): Promise<{ uid: string; plan: string }> {
+  const header = req.headers.get("authorization") ?? "";
+  const token = header.startsWith("Bearer ") ? header.slice(7) : "";
+  if (!token) throw new HttpError(401, "missing token");
+  let uid: string;
+  try {
+    uid = (await adminAuth().verifyIdToken(token)).uid;
+  } catch {
+    throw new HttpError(401, "invalid token");
+  }
+  const profile = (await adminDb().doc(`users/${uid}`).get()).data();
+  if (profile?.status !== "approved") throw new HttpError(403, "account not active");
+  return { uid, plan: String(profile.plan ?? "free") };
+}
+
+/** Reads a file the student uploaded, only from inside their own folder. */
+export async function readOwnFile(uid: string, fileId: string) {
+  const snap = await adminDb().doc(`users/${uid}/files/${fileId}`).get();
+  const meta = snap.data();
+  if (!meta) throw new HttpError(404, "file not found");
+  const path = String(meta.path);
+  if (!path.startsWith(`users/${uid}/`)) throw new HttpError(403, "forbidden");
+  const { downloadFile } = await import("./storage");
+  const buf = await downloadFile(path);
+  return { meta, data: buf.toString("base64"), contentType: String(meta.contentType) };
+}
+
+export function errorResponse(e: unknown): Response {
+  if (e instanceof HttpError) return new Response(e.message, { status: e.status });
+  console.error(e);
+  return new Response("server error", { status: 500 });
+}
