@@ -12,7 +12,9 @@ const I18nCtx = createContext<I18n | null>(null);
 
 /* ---------- theme ---------- */
 type Theme = "light" | "dark";
-type ThemeState = { theme: Theme; toggle: () => void };
+/** "system" follows the device; "light"/"dark" is the student's saved choice. */
+export type ThemeChoice = Theme | "system";
+type ThemeState = { theme: Theme; choice: ThemeChoice; toggle: () => void; setChoice: (c: ThemeChoice) => void };
 const ThemeCtx = createContext<ThemeState | null>(null);
 
 /* ---------- account ---------- */
@@ -28,7 +30,10 @@ const AuthCtx = createContext<AuthState>({ user: null, profile: null, loading: t
 
 export function Providers({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>("ar");
-  const [theme, setTheme] = useState<Theme>("light");
+  const [choice, setChoiceState] = useState<ThemeChoice>("system");
+  const [systemDark, setSystemDark] = useState(false);
+  const [themeReady, setThemeReady] = useState(false);
+  const theme: Theme = choice === "system" ? (systemDark ? "dark" : "light") : choice;
   const [state, setState] = useState<AuthState>({ user: null, profile: null, loading: firebaseConfigured });
 
   // Restore saved choices once on the client (after hydration, so server and client HTML match).
@@ -37,9 +42,15 @@ export function Providers({ children }: { children: ReactNode }) {
     const l = localStorage.getItem("locale");
     if (l === "ar" || l === "en") setLocaleState(l);
     const th = localStorage.getItem("theme");
-    if (th === "light" || th === "dark") setTheme(th);
-    else if (window.matchMedia("(prefers-color-scheme: dark)").matches) setTheme("dark");
+    if (th === "light" || th === "dark") setChoiceState(th);
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    setSystemDark(mq.matches);
+    setThemeReady(true);
     /* eslint-enable react-hooks/set-state-in-effect */
+    // While the student has not picked a mode, follow the device as it changes.
+    const onChange = (e: MediaQueryListEvent) => setSystemDark(e.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
   }, []);
 
   useEffect(() => {
@@ -47,9 +58,10 @@ export function Providers({ children }: { children: ReactNode }) {
     document.documentElement.dir = locale === "ar" ? "rtl" : "ltr";
   }, [locale]);
 
+  // The script in layout.tsx sets the mode before the first paint; this keeps it in sync afterwards.
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
+    if (themeReady) document.documentElement.dataset.theme = theme;
+  }, [theme, themeReady]);
 
   // Keep the signed-in user and their profile document in sync.
   useEffect(() => {
@@ -99,17 +111,14 @@ export function Providers({ children }: { children: ReactNode }) {
     [locale, setLocale],
   );
 
+  const setChoice = useCallback((c: ThemeChoice) => {
+    if (c === "system") localStorage.removeItem("theme");
+    else localStorage.setItem("theme", c);
+    setChoiceState(c);
+  }, []);
   const themeState = useMemo<ThemeState>(
-    () => ({
-      theme,
-      toggle: () =>
-        setTheme((cur) => {
-          const next = cur === "dark" ? "light" : "dark";
-          localStorage.setItem("theme", next);
-          return next;
-        }),
-    }),
-    [theme],
+    () => ({ theme, choice, setChoice, toggle: () => setChoice(theme === "dark" ? "light" : "dark") }),
+    [theme, choice, setChoice],
   );
 
   return (
