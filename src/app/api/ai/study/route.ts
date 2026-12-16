@@ -10,6 +10,8 @@ import { filePart, generate, languageName, spendQuota } from "@/lib/server/ai";
 const Body = z.object({
   mode: z.enum(["flashcards", "mindmap", "guide", "mock", "weakness", "translate", "cheatsheet"]),
   fileIds: z.array(z.string().min(1)).max(3).default([]),
+  // Or the student's own note text instead of files.
+  text: z.string().min(20).max(60_000).optional(),
   subjectId: z.string().max(100).optional(),
   count: z.number().int().min(5).max(40).default(15),
   locale: z.enum(["ar", "en"]).default("ar"),
@@ -64,10 +66,11 @@ export async function POST(req: Request) {
       return Response.json({ report });
     }
 
-    if (!body.fileIds.length) throw new HttpError(400, "fileIds required");
+    if (!body.fileIds.length && !body.text) throw new HttpError(400, "fileIds or text required");
+    if (body.text && body.mode === "mock") throw new HttpError(400, "mock exams use files");
     await spendQuota(uid, plan);
     const files = await Promise.all(body.fileIds.map((id) => readOwnFile(uid, id)));
-    const parts: Part[] = files.map((f) => filePart(f.contentType, f.data));
+    const parts: Part[] = body.text ? [{ text: `<material>\n${body.text}\n</material>` }] : files.map((f) => filePart(f.contentType, f.data));
 
     if (body.mode === "flashcards") {
       const text = await generate({

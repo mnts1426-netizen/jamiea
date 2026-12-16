@@ -14,7 +14,7 @@ import { QuizView } from "@/components/QuizView";
 
 /* Pieces of the subject page: notes, flashcards, the mock exam and the file picker for the AI tools. */
 
-export function NotesTab({ subjectId, notes }: { subjectId: string; notes: Note[] }) {
+export function NotesTab({ subjectId, notes, onTool }: { subjectId: string; notes: Note[]; onTool?: (tool: "flashcards" | "mindmap", text: string) => void }) {
   const x = useX();
   const { t } = useI18n();
   const [edit, setEdit] = useState<Partial<Note> | null>(null);
@@ -85,6 +85,16 @@ export function NotesTab({ subjectId, notes }: { subjectId: string; notes: Note[
                 </button>
               </div>
               <p className="line-clamp-4 text-sm text-mute">{n.body.replace(/[#*_`>|-]/g, " ").slice(0, 300)}</p>
+              {onTool && n.body.length >= 20 && (
+                <div className="mt-auto flex gap-2 pt-1">
+                  <button className="btn btn-soft btn-sm flex-1" onClick={() => onTool("flashcards", n.body)}>
+                    <Icon name="cards" size={14} /> {x.tools.flashcards}
+                  </button>
+                  <button className="btn btn-ghost btn-sm flex-1" onClick={() => onTool("mindmap", n.body)}>
+                    <Icon name="map" size={14} /> {x.tools.mindmap}
+                  </button>
+                </div>
+              )}
             </div>
           ))}
         </div>

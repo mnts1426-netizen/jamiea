@@ -124,13 +124,13 @@ export default function SubjectPage() {
     }
   };
 
-  const runTool = async (tool: Tool, fileIds: string[]) => {
+  const runTool = async (tool: Tool, fileIds: string[], text?: string) => {
     setResult({ kind: "busy", tool });
     try {
       const count = tool === "mock" ? 25 : 15;
       // Translation is one file at a time: a long file in another language is already a lot of text.
       if (tool === "translate") fileIds = fileIds.slice(0, 1);
-      const r = await callAI<Record<string, unknown>>("study", { mode: tool, fileIds, count, locale });
+      const r = await callAI<Record<string, unknown>>("study", { mode: tool, fileIds, text, count, locale });
       if (tool === "guide" || tool === "translate" || tool === "cheatsheet") setResult({ kind: "guide", text: String(r.guide), title: `${x.tools[tool]}: ${subject?.name ?? ""}` });
       if (tool === "mindmap") setResult({ kind: "mindmap", map: r.map as MapNode });
       if (tool === "flashcards") setResult({ kind: "flashcards", cards: r.cards as { front: string; back: string }[] });
@@ -321,7 +321,7 @@ export default function SubjectPage() {
         </div>
         </div>
       )}
-      {tab === "notes" && <NotesTab subjectId={id} notes={notes} />}
+      {tab === "notes" && <NotesTab subjectId={id} notes={notes} onTool={(tool, text) => runTool(tool, [], text)} />}
       {tab === "cards" && <CardsTab subjectId={id} cards={cards} />}
       {tab === "quizzes" && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
