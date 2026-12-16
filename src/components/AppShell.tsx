@@ -2,22 +2,15 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { signOut } from "firebase/auth";
 import { auth, firebaseConfigured } from "@/lib/firebase";
 import { useAuth, useI18n, useTheme } from "@/components/Providers";
-import { Icon, type IconName } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
+import { Reminders } from "@/components/Reminders";
+import { useX } from "@/lib/dictionary-extra";
+import { NAV_GROUPS, OWNER_GROUP, PHONE_BAR, visible, type NavItem } from "@/lib/nav";
 import { AssistantPanel } from "@/components/AssistantPanel";
-
-type NavKey = "home" | "subjects" | "schedule" | "tasks" | "admin";
-const NAV: Record<NavKey, { href: string; icon: IconName }> = {
-  home: { href: "/dashboard", icon: "home" },
-  subjects: { href: "/subjects", icon: "book" },
-  schedule: { href: "/schedule", icon: "calendar" },
-  tasks: { href: "/tasks", icon: "check" },
-  admin: { href: "/admin", icon: "shield" },
-};
-const DEFAULT_ORDER: NavKey[] = ["home", "subjects", "schedule", "tasks"];
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { user, profile, loading } = useAuth();
@@ -25,42 +18,27 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { theme, toggle } = useTheme();
   const router = useRouter();
   const path = usePathname();
-  const [order, setOrder] = useState<NavKey[]>(DEFAULT_ORDER);
+  const x = useX();
   const [collapsed, setCollapsed] = useState(false);
-  const [dragging, setDragging] = useState<NavKey | null>(null);
   const [assistantOpen, setAssistantOpen] = useState(false);
+  const [more, setMore] = useState(false);
 
-  // Restore the student's menu order and collapsed state after hydration.
+  // Restore the collapsed menu after hydration, and make the site installable and usable offline.
   useEffect(() => {
-    /* eslint-disable react-hooks/set-state-in-effect */
-    try {
-      const saved = JSON.parse(localStorage.getItem("navOrder") ?? "null") as NavKey[] | null;
-      if (saved && DEFAULT_ORDER.every((k) => saved.includes(k))) setOrder(saved.filter((k) => k in NAV && k !== "admin"));
-    } catch {}
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setCollapsed(localStorage.getItem("navCollapsed") === "1");
-    /* eslint-enable react-hooks/set-state-in-effect */
+    if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") void navigator.serviceWorker.register("/sw.js").catch(() => undefined);
   }, []);
+  useEffect(() => setMore(false), [path]);
 
   useEffect(() => {
     if (!loading && !user) router.replace("/login");
   }, [loading, user, router]);
 
-  const items = useMemo(() => (profile?.role === "admin" ? [...order, "admin" as NavKey] : order), [order, profile]);
-  const label: Record<NavKey, string> = {
-    home: t.navHome,
-    subjects: t.navSubjects,
-    schedule: t.navSchedule,
-    tasks: t.navTasks,
-    admin: t.navAdmin,
-  };
-
-  const drop = (target: NavKey) => {
-    if (!dragging || dragging === target || target === "admin") return;
-    const next = order.filter((k) => k !== dragging);
-    next.splice(next.indexOf(target), 0, dragging);
-    setOrder(next);
-    localStorage.setItem("navOrder", JSON.stringify(next));
-  };
+  const groups = visible(profile?.role === "admin" ? [...NAV_GROUPS, OWNER_GROUP] : NAV_GROUPS);
+  const isActive = (i: NavItem) => path === i.href || path.startsWith(`${i.href}/`);
+  const label = (i: NavItem) => x.nav[i.key as keyof typeof x.nav] ?? i.key;
+  const phoneItems = PHONE_BAR.map((k) => groups.flatMap((g) => g.items).find((i) => i.key === k)).filter(Boolean) as NavItem[];
 
   if (!firebaseConfigured) return <Centered title={t.notConfigured} />;
   if (loading || !user || !profile) return <Centered title="" spinner />;
@@ -76,7 +54,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen">
       <aside
-        className={`sticky top-0 hidden h-screen shrink-0 flex-col gap-6 border-e border-line bg-card px-3 py-6 md:flex ${
+        className={`sticky top-0 hidden h-screen shrink-0 flex-col gap-5 border-e border-line bg-card px-3 py-6 md:flex ${
           collapsed ? "w-[76px] items-center" : "w-[264px]"
         }`}
       >
@@ -89,32 +67,38 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           )}
         </div>
-        <nav className="flex flex-col gap-1">
-          {items.map((k) => {
-            const active = path.startsWith(NAV[k].href);
-            return (
-              <Link
-                key={k}
-                href={NAV[k].href}
-                draggable={k !== "admin"}
-                onDragStart={() => setDragging(k)}
-                onDragEnd={() => setDragging(null)}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={() => drop(k)}
-                aria-label={label[k]}
-                className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${
-                  active ? "bg-acc-soft font-semibold text-acc" : "text-ink hover:bg-acc-soft"
-                } ${dragging === k ? "opacity-40" : ""}`}
-              >
-                <Icon name={NAV[k].icon} />
-                {!collapsed && <span className="flex-1">{label[k]}</span>}
-                {!collapsed && k !== "admin" && <Icon name="grip" size={14} className="opacity-0 group-hover:opacity-40" />}
-              </Link>
-            );
-          })}
+        <nav className="-mx-1 flex flex-1 flex-col gap-4 overflow-y-auto px-1" aria-label={x.menu}>
+          {groups.map((g) => (
+            <div key={g.key} className="flex flex-col gap-0.5">
+              {g.key !== "main" &&
+                (collapsed ? (
+                  <hr className="mx-3 mb-1 border-line" />
+                ) : (
+                  <span className="px-3 pb-1 text-[11px] font-semibold tracking-wide text-mute">{x.sections[g.key]}</span>
+                ))}
+              {g.items.map((i) => {
+                const active = isActive(i);
+                return (
+                  <Link
+                    key={i.key}
+                    href={i.href}
+                    aria-label={label(i)}
+                    aria-current={active ? "page" : undefined}
+                    title={collapsed ? label(i) : undefined}
+                    className={`relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors ${
+                      active ? "bg-acc-soft font-semibold text-acc" : "text-ink hover:bg-acc-soft"
+                    }`}
+                  >
+                    {active && <span className="absolute inset-y-2 start-0 w-1 rounded-full bg-acc" aria-hidden="true" />}
+                    <Icon name={i.icon} />
+                    {!collapsed && <span className="flex-1">{label(i)}</span>}
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
         </nav>
-        {!collapsed && <p className="px-3 text-xs text-mute">{t.dragHint}</p>}
-        <div className="mt-auto flex flex-col gap-1">
+        <div className="flex flex-col gap-1 border-t border-line pt-3">
           <button
             className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-mute hover:bg-acc-soft"
             onClick={() => {
@@ -147,7 +131,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               className="flex-1 bg-transparent text-sm outline-none"
               onKeyDown={(e) => {
                 const q = e.currentTarget.value.trim();
-                if (e.key === "Enter" && q) router.push(`/subjects?q=${encodeURIComponent(q)}`);
+                if (e.key === "Enter" && q) router.push(`/search?q=${encodeURIComponent(q)}`);
               }}
             />
           </label>
@@ -170,19 +154,54 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <AssistantPanel open={assistantOpen} onClose={() => setAssistantOpen(false)} />
 
-      {/* Phone navigation */}
-      <nav className="fixed inset-x-3 bottom-4 z-30 flex h-16 items-center justify-around rounded-2xl border border-line bg-card shadow-lg md:hidden">
-        {order.slice(0, 4).map((k) => (
+      <Reminders />
+
+      {/* Phone navigation: four main pages, and "More" for the full grouped menu. */}
+      <nav className="fixed inset-x-3 bottom-4 z-30 flex h-16 items-center justify-around rounded-2xl border border-line bg-card shadow-lg md:hidden" aria-label={x.menu}>
+        {phoneItems.map((i) => (
           <Link
-            key={k}
-            href={NAV[k].href}
-            className={`flex min-w-14 flex-col items-center gap-0.5 text-[11px] ${path.startsWith(NAV[k].href) ? "font-bold text-acc" : "text-mute"}`}
+            key={i.key}
+            href={i.href}
+            className={`flex min-w-14 flex-col items-center gap-0.5 text-[11px] ${isActive(i) ? "font-bold text-acc" : "text-mute"}`}
           >
-            <Icon name={NAV[k].icon} size={22} />
-            {label[k]}
+            <Icon name={i.icon} size={22} />
+            {label(i)}
           </Link>
         ))}
+        <button className={`flex min-w-14 flex-col items-center gap-0.5 text-[11px] ${more ? "font-bold text-acc" : "text-mute"}`} onClick={() => setMore(true)}>
+          <Icon name="grid" size={22} />
+          {x.more}
+        </button>
       </nav>
+      {more && (
+        <div className="fixed inset-0 z-40 flex items-end bg-black/40 md:hidden" onClick={() => setMore(false)}>
+          <div className="max-h-[80vh] w-full overflow-y-auto rounded-t-3xl bg-card p-5 pb-8" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={x.menu}>
+            <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-line" />
+            {groups.map((g) => (
+              <section key={g.key} className="mb-4">
+                {g.key !== "main" && <h2 className="mb-2 px-1 text-xs font-semibold text-mute">{x.sections[g.key]}</h2>}
+                <div className="grid grid-cols-3 gap-2">
+                  {g.items.map((i) => (
+                    <Link
+                      key={i.key}
+                      href={i.href}
+                      className={`flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-2xl border p-2 text-center text-xs ${
+                        isActive(i) ? "border-acc bg-acc-soft font-bold text-acc" : "border-line"
+                      }`}
+                    >
+                      <Icon name={i.icon} size={22} />
+                      {label(i)}
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            ))}
+            <button className="btn btn-ghost w-full" onClick={() => signOut(auth())}>
+              <Icon name="logout" size={18} /> {t.signOut}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

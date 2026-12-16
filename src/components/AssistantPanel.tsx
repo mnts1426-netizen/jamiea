@@ -1,44 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/components/Providers";
 import { Icon } from "@/components/Icon";
-import { Markdown } from "@/components/Markdown";
-import { callAI } from "@/lib/data";
-
-type Msg = { role: "user" | "assistant"; content: string };
+import { Chat } from "@/components/Chat";
 
 export function AssistantPanel({ open, onClose, subject }: { open: boolean; onClose: () => void; subject?: string }) {
-  const { t, locale } = useI18n();
-  const [msgs, setMsgs] = useState<Msg[]>([]);
-  const [input, setInput] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const end = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    // Newer browsers return a Promise from scrollIntoView; an effect must return nothing or a cleanup function.
-    end.current?.scrollIntoView({ behavior: "smooth" });
-  }, [msgs, busy]);
-
-  const send = async () => {
-    const text = input.trim();
-    if (!text || busy) return;
-    const next: Msg[] = [...msgs, { role: "user", content: text }];
-    setMsgs(next);
-    setInput("");
-    setBusy(true);
-    setError("");
-    try {
-      const { reply } = await callAI<{ reply: string }>("chat", { messages: next.slice(-20), locale, subject });
-      setMsgs([...next, { role: "assistant", content: reply }]);
-    } catch {
-      setError(t.aiError);
-    } finally {
-      setBusy(false);
-    }
-  };
-
+  const { t } = useI18n();
   return (
     <>
       <div
@@ -60,35 +27,7 @@ export function AssistantPanel({ open, onClose, subject }: { open: boolean; onCl
             <Icon name="x" size={18} />
           </button>
         </div>
-        <div className="flex flex-1 flex-col gap-3 overflow-y-auto">
-          {msgs.length === 0 && <p className="rounded-2xl bg-bg p-4 text-sm text-mute">{t.chatEmpty}</p>}
-          {msgs.map((m, i) =>
-            m.role === "user" ? (
-              <div key={i} className="max-w-[85%] self-start rounded-2xl rounded-ss-sm bg-acc px-4 py-3 text-sm text-acc-ink">
-                {m.content}
-              </div>
-            ) : (
-              <div key={i} className="rounded-2xl bg-bg p-4">
-                <Markdown>{m.content}</Markdown>
-              </div>
-            ),
-          )}
-          {busy && <p className="animate-pulse text-sm text-mute">{t.working}</p>}
-          {error && <p className="text-sm text-bad">{error}</p>}
-          <div ref={end} />
-        </div>
-        <form
-          className="flex items-center gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void send();
-          }}
-        >
-          <input className="input" value={input} onChange={(e) => setInput(e.target.value)} placeholder={t.chatPlaceholder} aria-label={t.chatPlaceholder} />
-          <button className="btn btn-primary !px-3" disabled={busy || !input.trim()} aria-label={t.send}>
-            <Icon name="send" size={18} className="rtl:-scale-x-100" />
-          </button>
-        </form>
+        <Chat subject={subject} />
       </aside>
     </>
   );

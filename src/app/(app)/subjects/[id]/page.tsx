@@ -10,7 +10,13 @@ import { Modal } from "@/components/Modal";
 import { Markdown } from "@/components/Markdown";
 import { QuizView } from "@/components/QuizView";
 import { CategoryChip, useCategoryLabel } from "@/components/CategoryChip";
-import { AssistantPanel } from "@/components/AssistantPanel";
+import { Tabs } from "@/components/ui";
+import { Speak } from "@/components/Speak";
+import { MindMap, mapToMarkdown, type MapNode } from "@/components/MindMap";
+import { Recorder } from "@/components/Recorder";
+import { CardsTab, FilePicker, MockExam, NotesTab, saveAttempt } from "@/components/SubjectExtras";
+import { newCard, type Card, type Note } from "@/lib/study";
+import { useX } from "@/lib/dictionary-extra";
 import {
   addItem,
   callAI,
@@ -27,7 +33,17 @@ import {
 } from "@/lib/data";
 
 const MAX = 20 * 1024 * 1024;
-type Tab = "all" | Category | "quizzes";
+type Tab = "files" | "notes" | "cards" | "quizzes";
+type Tool = "mock" | "guide" | "mindmap" | "flashcards";
+type Result =
+  | { kind: "pick"; tool: Tool }
+  | { kind: "busy"; tool: Tool }
+  | { kind: "guide"; text: string; title: string }
+  | { kind: "mindmap"; map: MapNode }
+  | { kind: "flashcards"; cards: { front: string; back: string }[] }
+  | { kind: "mock"; title: string; questions: QuizQuestion[] }
+  | { kind: "record" }
+  | { kind: "share"; file: FileItem };
 type Level = "short" | "medium" | "detailed";
 
 export default function SubjectPage() {
@@ -37,13 +53,20 @@ export default function SubjectPage() {
   const subject = useCol<Subject>("subjects").items.find((s) => s.id === id);
   const files = useCol<FileItem>("files").items.filter((f) => f.subjectId === id);
   const quizzes = useCol<Quiz>("quizzes").items.filter((q) => q.subjectId === id);
-  const [tab, setTab] = useState<Tab>("all");
+  const x = useX();
+  const notes = useCol<Note>("notes").items.filter((n) => n.subjectId === id);
+  const cards = useCol<Card>("cards").items.filter((c) => c.subjectId === id);
+  const [tab, setTab] = useState<Tab>("files");
+  const [cat, setCat] = useState<"all" | Category>("all");
+  const [result, setResult] = useState<Result | null>(null);
+  const [menu, setMenu] = useState("");
+  const [course, setCourse] = useState("");
+  const [shared, setShared] = useState("");
   const [status, setStatus] = useState("");
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
   const [summary, setSummary] = useState<{ file: FileItem; level: Level; text?: string } | null>(null);
   const [quiz, setQuiz] = useState<{ title: string; questions: QuizQuestion[] } | null>(null);
-  const [chat, setChat] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
   const upload = async (file: File) => {
@@ -101,6 +124,37 @@ export default function SubjectPage() {
     }
   };
 
+  const runTool = async (tool: Tool, fileIds: string[]) => {
+    setResult({ kind: "busy", tool });
+    try {
+      const count = tool === "mock" ? 25 : 15;
+      const r = await callAI<Record<string, unknown>>("study", { mode: tool, fileIds, count, locale });
+      if (tool === "guide") setResult({ kind: "guide", text: String(r.guide), title: `${x.tools.guide}: ${subject?.name ?? ""}` });
+      if (tool === "mindmap") setResult({ kind: "mindmap", map: r.map as MapNode });
+      if (tool === "flashcards") setResult({ kind: "flashcards", cards: r.cards as { front: string; back: string }[] });
+      if (tool === "mock") setResult({ kind: "mock", title: String(r.title), questions: r.questions as QuizQuestion[] });
+    } catch {
+      setResult(null);
+      setError(t.aiError);
+    }
+  };
+
+  const saveNote = async (title: string, body: string, kind: Note["kind"] = "guide") => {
+    await addItem("notes", { subjectId: id, title, body, kind });
+    setResult(null);
+    setTab("notes");
+  };
+
+  const share = async (file: FileItem) => {
+    try {
+      await callApi("/api/library", { action: "share", fileId: file.id, course: course || subject?.code || subject?.name || "", courseName: subject?.name ?? "" });
+      setShared(file.id);
+      setResult(null);
+    } catch {
+      setError(t.aiError);
+    }
+  };
+
   // Files are private: each open asks the server for a link that works for one hour.
   const open = async (file: FileItem) => {
     const win = window.open("", "_blank");
@@ -120,14 +174,21 @@ export default function SubjectPage() {
     await removeItem("files", file.id);
   };
 
-  const tabs: { key: Tab; label: string; count: number }[] = [
-    { key: "all", label: t.all, count: files.length },
-    ...CATEGORIES.map((c) => ({ key: c as Tab, label: catLabel(c), count: files.filter((f) => f.category === c).length })).filter(
-      (x) => x.count > 0,
-    ),
-    { key: "quizzes", label: t.myQuizzes, count: quizzes.length },
+  const tabs: { key: Tab; label: string; count: number; icon: "file" | "note" | "cards" | "check" }[] = [
+    { key: "files", label: x.tabs.files, count: files.length, icon: "file" },
+    { key: "notes", label: x.tabs.notes, count: notes.length, icon: "note" },
+    { key: "cards", label: x.tabs.cards, count: cards.length, icon: "cards" },
+    { key: "quizzes", label: t.myQuizzes, count: quizzes.length, icon: "check" },
   ];
-  const shown = tab === "all" ? files : files.filter((f) => f.category === tab);
+  const cats = CATEGORIES.filter((c) => files.some((f) => f.category === c));
+  const shown = cat === "all" ? files : files.filter((f) => f.category === cat);
+  const tools: { tool: Tool | "record"; icon: "timer" | "map" | "note" | "cards" | "mic"; label: string; sub: string }[] = [
+    { tool: "mock", icon: "timer", label: x.tools.mock, sub: x.tools.mockSub },
+    { tool: "flashcards", icon: "cards", label: x.tools.flashcards, sub: x.tools.flashcardsSub },
+    { tool: "mindmap", icon: "map", label: x.tools.mindmap, sub: x.tools.mindmapSub },
+    { tool: "guide", icon: "note", label: x.tools.guide, sub: x.tools.guideSub },
+    { tool: "record", icon: "mic", label: x.tools.record, sub: x.tools.recordSub },
+  ];
 
   return (
     <div className="flex flex-col gap-5">
@@ -140,9 +201,9 @@ export default function SubjectPage() {
         </span>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="flex-1 text-3xl font-bold">{subject?.name ?? "…"}</h1>
-          <button className="btn btn-ghost" onClick={() => setChat(true)}>
-            <Icon name="sparkle" size={18} /> {t.assistant}
-          </button>
+          <Link className="btn btn-ghost" href={`/assistant?subject=${id}`}>
+            <Icon name="sparkle" size={18} /> {x.askFiles}
+          </Link>
           <button className="btn btn-primary" onClick={() => input.current?.click()} disabled={!!status}>
             <Icon name="upload" size={18} /> {status || t.upload}
           </button>
@@ -163,31 +224,38 @@ export default function SubjectPage() {
 
       {error && <p className="rounded-xl bg-bad-soft p-3 text-sm text-bad">{error}</p>}
 
-      <div className="flex flex-wrap gap-1.5 rounded-2xl border border-line bg-card p-1.5">
-        {tabs.map((x) => (
-          <button
-            key={x.key}
-            onClick={() => setTab(x.key)}
-            className={`min-h-10 rounded-xl px-4 text-sm ${tab === x.key ? "bg-acc-soft font-bold text-acc" : "text-ink"}`}
-          >
-            {x.label} <span className="text-xs opacity-60">{x.count}</span>
-          </button>
-        ))}
-      </div>
-
-      {tab === "quizzes" ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {quizzes.length === 0 && <p className="text-sm text-mute">{t.noQuizzes}</p>}
-          {quizzes.map((q) => (
-            <button key={q.id} className="card card-hover flex flex-col gap-2 p-5 text-start" onClick={() => setQuiz(q)}>
-              <strong>{q.title}</strong>
-              <span className="text-sm text-mute">
-                {q.questions.length} {t.questions}
+      <section className="flex flex-col gap-3" aria-label={x.tools.title}>
+        <h2 className="t-h3">{x.tools.title}</h2>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+          {tools.map((tl) => (
+            <button
+              key={tl.tool}
+              className="card card-hover flex flex-col items-start gap-2 p-4 text-start"
+              onClick={() => setResult(tl.tool === "record" ? { kind: "record" } : { kind: "pick", tool: tl.tool })}
+            >
+              <span className="flex size-10 items-center justify-center rounded-xl bg-acc-soft text-acc">
+                <Icon name={tl.icon} size={20} />
               </span>
+              <strong className="text-sm">{tl.label}</strong>
+              <span className="text-xs text-mute">{tl.sub}</span>
             </button>
           ))}
         </div>
-      ) : (
+      </section>
+
+      <Tabs tabs={tabs} value={tab} onChange={setTab} />
+
+      {tab === "files" && (
+        <div className="flex flex-col gap-4">
+          {cats.length > 1 && (
+            <div className="flex flex-wrap gap-2">
+              {(["all", ...cats] as ("all" | Category)[]).map((c) => (
+                <button key={c} onClick={() => setCat(c)} className={`rounded-full px-3 py-1.5 text-sm ${cat === c ? "bg-acc text-acc-ink" : "border border-line bg-card"}`}>
+                  {c === "all" ? t.all : catLabel(c)}
+                </button>
+              ))}
+            </div>
+          )}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {shown.length === 0 && <p className="text-sm text-mute">{t.noFiles}</p>}
           {shown.map((f) => (
@@ -221,15 +289,49 @@ export default function SubjectPage() {
                   ))}
                 </select>
               </div>
-              <div className="flex gap-2">
+              <div className="relative flex gap-2">
                 <button className="btn btn-soft !min-h-9 flex-1 !px-3 text-xs" onClick={() => summarize(f, "medium")}>
                   {t.summarize}
                 </button>
                 <button className="btn btn-soft !min-h-9 flex-1 !px-3 text-xs" onClick={() => makeQuiz(f)} disabled={busyId === f.id}>
                   {busyId === f.id ? t.working : t.makeQuiz}
                 </button>
+                <button className="btn btn-ghost !min-h-9 !px-2" onClick={() => setMenu(menu === f.id ? "" : f.id)} aria-label={x.moreActions} aria-expanded={menu === f.id}>
+                  <Icon name="more" size={16} />
+                </button>
+                {menu === f.id && (
+                  <div className="absolute bottom-11 end-0 z-20 flex w-52 flex-col rounded-2xl border border-line bg-card p-1.5 shadow-lg" onMouseLeave={() => setMenu("")}>
+                    {(["flashcards", "mindmap", "guide"] as Tool[]).map((tool) => (
+                      <button key={tool} className="flex items-center gap-2 rounded-xl px-3 py-2 text-start text-sm hover:bg-bg" onClick={() => { setMenu(""); void runTool(tool, [f.id]); }}>
+                        <Icon name={tool === "flashcards" ? "cards" : tool === "mindmap" ? "map" : "note"} size={16} /> {x.tools[tool]}
+                      </button>
+                    ))}
+                    <button className="flex items-center gap-2 rounded-xl px-3 py-2 text-start text-sm hover:bg-bg" onClick={() => { setMenu(""); setCourse(subject?.code ?? ""); setResult({ kind: "share", file: f }); }}>
+                      <Icon name="share" size={16} /> {shared === f.id ? x.library.shared : x.library.share}
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
+          ))}
+        </div>
+        </div>
+      )}
+      {tab === "notes" && <NotesTab subjectId={id} notes={notes} />}
+      {tab === "cards" && <CardsTab subjectId={id} cards={cards} />}
+      {tab === "quizzes" && (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {quizzes.length === 0 && <p className="text-sm text-mute">{t.noQuizzes}</p>}
+          {quizzes.map((q) => (
+            <button key={q.id} className="card card-hover flex flex-col gap-2 p-5 text-start" onClick={() => setQuiz(q)}>
+              <strong className="flex items-center gap-2">
+                {(q as Quiz & { mock?: boolean }).mock && <Icon name="timer" size={16} className="text-warm" />}
+                {q.title}
+              </strong>
+              <span className="text-sm text-mute">
+                {q.questions.length} {t.questions}
+              </span>
+            </button>
           ))}
         </div>
       )}
@@ -248,17 +350,107 @@ export default function SubjectPage() {
               </button>
             ))}
           </div>
-          {summary.text ? <Markdown>{summary.text}</Markdown> : <p className="animate-pulse text-mute">{t.working}</p>}
+          {summary.text ? (
+            <>
+              <div className="mb-3 flex flex-wrap gap-2">
+                <Speak text={summary.text} />
+                <button className="btn btn-ghost btn-sm" onClick={() => { void saveNote(fmt(t.summaryOf, { name: summary.file.name }), summary.text!, "note"); setSummary(null); }}>
+                  <Icon name="note" size={16} /> {x.saveAsNote}
+                </button>
+              </div>
+              <Markdown>{summary.text}</Markdown>
+            </>
+          ) : (
+            <p className="animate-pulse text-mute">{t.working}</p>
+          )}
         </Modal>
       )}
 
       {quiz && (
         <Modal title={quiz.title} onClose={() => setQuiz(null)}>
-          <QuizView questions={quiz.questions} />
+          <QuizView
+            questions={quiz.questions}
+            onCheck={(score, wrong) => void saveAttempt({ subjectId: id, title: quiz.title, score, total: quiz.questions.length, wrong })}
+          />
         </Modal>
       )}
 
-      <AssistantPanel open={chat} onClose={() => setChat(false)} subject={subject?.name} />
+      {result && (
+        <Modal
+          title={
+            result.kind === "pick" || result.kind === "busy"
+              ? x.tools[result.tool]
+              : result.kind === "guide"
+                ? result.title
+                : result.kind === "mindmap"
+                  ? x.tools.mindmap
+                  : result.kind === "flashcards"
+                    ? x.tools.flashcards
+                    : result.kind === "mock"
+                      ? result.title
+                      : result.kind === "record"
+                        ? x.tools.record
+                        : x.library.share
+          }
+          onClose={() => setResult(null)}
+        >
+          {result.kind === "pick" && <FilePicker files={files} cta={x.tools.run} onPick={(ids) => runTool(result.tool, ids)} />}
+          {result.kind === "busy" && <p className="animate-pulse py-10 text-center text-mute">{x.tools.working}</p>}
+          {result.kind === "guide" && (
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-wrap gap-2">
+                <Speak text={result.text} />
+                <button className="btn btn-ghost btn-sm" onClick={() => saveNote(result.title, result.text)}>
+                  <Icon name="note" size={16} /> {x.saveAsNote}
+                </button>
+              </div>
+              <Markdown>{result.text}</Markdown>
+            </div>
+          )}
+          {result.kind === "mindmap" && (
+            <div className="flex flex-col gap-4">
+              <MindMap map={result.map} />
+              <button className="btn btn-ghost self-start" onClick={() => saveNote(`${x.tools.mindmap}: ${result.map.title}`, mapToMarkdown(result.map))}>
+                <Icon name="note" size={16} /> {x.saveAsNote}
+              </button>
+            </div>
+          )}
+          {result.kind === "flashcards" && (
+            <div className="flex flex-col gap-3">
+              {result.cards.map((c, i) => (
+                <div key={i} className="rounded-xl border border-line p-3 text-sm">
+                  <strong>{c.front}</strong>
+                  <p className="text-mute">{c.back}</p>
+                </div>
+              ))}
+              <button
+                className="btn btn-primary sticky bottom-0"
+                onClick={async () => {
+                  await Promise.all(result.cards.map((c) => addItem("cards", newCard(id, c.front, c.back))));
+                  setResult(null);
+                  setTab("cards");
+                }}
+              >
+                {x.cards.saveAll.replace("{n}", String(result.cards.length))}
+              </button>
+            </div>
+          )}
+          {result.kind === "mock" && <MockExam subjectId={id} title={result.title} questions={result.questions} />}
+          {result.kind === "record" && <Recorder subjectId={id} onDone={() => { setResult(null); setTab("notes"); }} />}
+          {result.kind === "share" && (
+            <div className="flex flex-col gap-3">
+              <p className="t-sm text-mute">{x.library.shareHint}</p>
+              <label className="field">
+                <span className="field-label">{x.library.course}</span>
+                <input className="input" dir="ltr" value={course} onChange={(e) => setCourse(e.target.value)} placeholder="CS 101" />
+              </label>
+              <button className="btn btn-primary" disabled={course.trim().length < 2} onClick={() => share(result.file)}>
+                <Icon name="share" size={16} /> {x.library.share}
+              </button>
+            </div>
+          )}
+        </Modal>
+      )}
     </div>
   );
 }

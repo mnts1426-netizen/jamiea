@@ -2,7 +2,7 @@
 
 import { getApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
 import { getAuth, type Auth } from "firebase/auth";
-import { getFirestore, type Firestore } from "firebase/firestore";
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, type Firestore } from "firebase/firestore";
 
 const config = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -22,7 +22,17 @@ function firebaseApp(): FirebaseApp {
 }
 
 export const auth = (): Auth => getAuth(firebaseApp());
-export const db = (): Firestore => getFirestore(firebaseApp());
+let store: Firestore | undefined;
+/** Firestore keeps a copy on the device, so pages open and edits are saved offline and sync when back online. */
+export const db = (): Firestore => {
+  if (store) return store;
+  try {
+    store = initializeFirestore(firebaseApp(), { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+  } catch {
+    store = getFirestore(firebaseApp()); // already started (e.g. after a hot reload), or no offline storage
+  }
+  return store;
+};
 
 /** Sign-up is limited to this email domain when it is set (empty means anyone). */
 export const allowedEmailDomain = (process.env.NEXT_PUBLIC_ALLOWED_EMAIL_DOMAIN ?? "").trim().toLowerCase();

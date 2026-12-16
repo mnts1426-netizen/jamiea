@@ -1,0 +1,230 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useI18n } from "@/components/Providers";
+import { Icon } from "@/components/Icon";
+import { Markdown } from "@/components/Markdown";
+import { Empty } from "@/components/ui";
+import { addItem, removeItem, updateItem, type FileItem, type QuizQuestion } from "@/lib/data";
+import { dayKey, newCard, type Attempt, type Card, type Note } from "@/lib/study";
+import { bump } from "@/lib/activity";
+import { useX } from "@/lib/dictionary-extra";
+import { QuizView } from "@/components/QuizView";
+
+/* Pieces of the subject page: notes, flashcards, the mock exam and the file picker for the AI tools. */
+
+export function NotesTab({ subjectId, notes }: { subjectId: string; notes: Note[] }) {
+  const x = useX();
+  const { t } = useI18n();
+  const [edit, setEdit] = useState<Partial<Note> | null>(null);
+  const [preview, setPreview] = useState(false);
+
+  const save = async () => {
+    if (!edit) return;
+    const data = { subjectId, title: edit.title?.trim() || x.notes.untitled, body: edit.body ?? "", kind: edit.kind ?? "note" };
+    if (edit.id) await updateItem("notes", edit.id, data);
+    else {
+      await addItem("notes", data);
+      bump("notes");
+    }
+    setEdit(null);
+  };
+
+  if (edit)
+    return (
+      <div className="card flex flex-col gap-3 p-5">
+        <input className="input !text-lg font-bold" placeholder={x.notes.titlePh} value={edit.title ?? ""} onChange={(e) => setEdit({ ...edit, title: e.target.value })} aria-label={x.notes.titlePh} />
+        <div className="flex gap-2 text-sm">
+          <button className={`rounded-full px-3 py-1.5 ${!preview ? "bg-acc text-acc-ink" : "bg-bg"}`} onClick={() => setPreview(false)}>
+            {x.notes.write}
+          </button>
+          <button className={`rounded-full px-3 py-1.5 ${preview ? "bg-acc text-acc-ink" : "bg-bg"}`} onClick={() => setPreview(true)}>
+            {x.notes.preview}
+          </button>
+          <span className="ms-auto self-center text-xs text-mute">{x.notes.mdHint}</span>
+        </div>
+        {preview ? (
+          <div className="min-h-64 rounded-xl bg-bg p-4">
+            <Markdown>{edit.body || "…"}</Markdown>
+          </div>
+        ) : (
+          <textarea className="input min-h-72 py-3 leading-7" value={edit.body ?? ""} onChange={(e) => setEdit({ ...edit, body: e.target.value })} placeholder={x.notes.bodyPh} aria-label={x.notes.bodyPh} />
+        )}
+        <div className="flex gap-2">
+          <button className="btn btn-primary" onClick={save}>
+            {t.save}
+          </button>
+          <button className="btn btn-ghost" onClick={() => setEdit(null)}>
+            {t.cancel}
+          </button>
+        </div>
+      </div>
+    );
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div>
+        <button className="btn btn-primary" onClick={() => { setPreview(false); setEdit({}); }}>
+          <Icon name="plus" size={18} /> {x.notes.add}
+        </button>
+      </div>
+      {notes.length === 0 ? (
+        <Empty icon="note" title={x.notes.emptyTitle} sub={x.notes.emptySub} />
+      ) : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {notes.map((n) => (
+            <div key={n.id} className="card card-hover flex flex-col gap-2 p-5">
+              <div className="flex items-start gap-2">
+                <Icon name={n.kind === "transcript" ? "mic" : n.kind === "guide" ? "map" : "note"} size={18} className="mt-1 text-acc" />
+                <button className="flex-1 text-start font-semibold hover:text-acc" onClick={() => { setPreview(true); setEdit(n); }}>
+                  {n.title}
+                </button>
+                <button className="text-mute hover:text-bad" onClick={() => confirm(t.confirmDelete) && removeItem("notes", n.id)} aria-label={t.delete}>
+                  <Icon name="trash" size={16} />
+                </button>
+              </div>
+              <p className="line-clamp-4 text-sm text-mute">{n.body.replace(/[#*_`>|-]/g, " ").slice(0, 300)}</p>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function CardsTab({ subjectId, cards }: { subjectId: string; cards: Card[] }) {
+  const x = useX();
+  const { t } = useI18n();
+  const [front, setFront] = useState("");
+  const [back, setBack] = useState("");
+  const today = dayKey();
+  const due = cards.filter((c) => c.due <= today).length;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="card flex flex-wrap items-center gap-4 p-5">
+        <div className="flex flex-1 flex-col">
+          <strong className="t-lg">{x.cards.dueNow.replace("{n}", String(due))}</strong>
+          <span className="t-sm text-mute">{x.cards.total.replace("{n}", String(cards.length))}</span>
+        </div>
+        <Link href={`/review?subject=${subjectId}`} className={`btn btn-primary ${due ? "" : "pointer-events-none opacity-50"}`}>
+          <Icon name="play" size={16} /> {x.cards.reviewNow}
+        </Link>
+      </div>
+      <form
+        className="card flex flex-wrap items-end gap-3 p-5"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!front.trim() || !back.trim()) return;
+          await addItem("cards", newCard(subjectId, front.trim(), back.trim()));
+          setFront("");
+          setBack("");
+        }}
+      >
+        <label className="field min-w-48 flex-1">
+          <span className="field-label">{x.cards.front}</span>
+          <input className="input" value={front} onChange={(e) => setFront(e.target.value)} />
+        </label>
+        <label className="field min-w-48 flex-1">
+          <span className="field-label">{x.cards.back}</span>
+          <input className="input" value={back} onChange={(e) => setBack(e.target.value)} />
+        </label>
+        <button className="btn btn-soft">
+          <Icon name="plus" size={18} /> {x.cards.add}
+        </button>
+      </form>
+      {cards.length === 0 ? (
+        <Empty icon="cards" title={x.cards.emptyTitle} sub={x.cards.emptySub} />
+      ) : (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {cards.map((c) => (
+            <div key={c.id} className="card flex flex-col gap-2 p-4">
+              <div className="flex items-start gap-2">
+                <strong className="flex-1 text-sm">{c.front}</strong>
+                <button className="text-mute hover:text-bad" onClick={() => removeItem("cards", c.id)} aria-label={t.delete}>
+                  <Icon name="trash" size={16} />
+                </button>
+              </div>
+              <p className="text-sm text-mute">{c.back}</p>
+              <span className={`self-start rounded-full px-2.5 py-0.5 text-xs ${c.due <= today ? "bg-warm-soft text-warm" : "bg-ok-soft text-ok"}`}>
+                {c.due <= today ? x.cards.due : `${x.cards.next} ${c.due}`}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Choose up to three files of the subject for an AI tool. */
+export function FilePicker({ files, onPick, max = 3, cta }: { files: FileItem[]; onPick: (ids: string[]) => void; max?: number; cta: string }) {
+  const x = useX();
+  const [sel, setSel] = useState<string[]>(files.slice(0, 1).map((f) => f.id));
+  if (!files.length) return <Empty icon="file" title={x.tools.needFiles} />;
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="t-sm text-mute">{x.tools.pickFiles.replace("{n}", String(max))}</p>
+      <div className="flex max-h-80 flex-col gap-2 overflow-y-auto">
+        {files.map((f) => {
+          const on = sel.includes(f.id);
+          return (
+            <label key={f.id} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3 text-sm ${on ? "border-acc bg-acc-soft" : "border-line"}`}>
+              <input
+                type="checkbox"
+                className="size-4 accent-[var(--acc)]"
+                checked={on}
+                disabled={!on && sel.length >= max}
+                onChange={() => setSel(on ? sel.filter((s) => s !== f.id) : [...sel, f.id])}
+              />
+              <span className="flex-1 truncate">{f.name}</span>
+            </label>
+          );
+        })}
+      </div>
+      <button className="btn btn-primary" disabled={!sel.length} onClick={() => onPick(sel)}>
+        {cta}
+      </button>
+    </div>
+  );
+}
+
+/** Saves the result of a quiz, so the weak-topics report can learn from wrong answers. */
+export const saveAttempt = (a: Omit<Attempt, "id" | "day">) => {
+  bump("quizzes");
+  return addItem("attempts", { ...a, day: dayKey() });
+};
+
+/** A mock exam against the clock: one and a half minutes a question. */
+export function MockExam({ subjectId, title, questions }: { subjectId: string; title: string; questions: QuizQuestion[] }) {
+  const x = useX();
+  const total = Math.round(questions.length * 90);
+  const [left, setLeft] = useState(total);
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (done) return;
+    const id = setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000);
+    return () => clearInterval(id);
+  }, [done]);
+  const mm = String(Math.floor(left / 60)).padStart(2, "0");
+  const ss = String(left % 60).padStart(2, "0");
+  return (
+    <div className="flex flex-col gap-4">
+      <div className={`sticky top-0 z-10 flex items-center gap-3 rounded-2xl p-3 ${left === 0 ? "bg-bad-soft text-bad" : left < 120 ? "bg-warm-soft text-warm" : "bg-acc-soft text-acc"}`}>
+        <Icon name="timer" size={20} />
+        <strong dir="ltr" className="t-lg">
+          {mm}:{ss}
+        </strong>
+        <span className="flex-1 text-sm">{left === 0 && !done ? x.mock.timeUp : x.mock.hint}</span>
+      </div>
+      <QuizView
+        questions={questions}
+        onCheck={(score, wrong) => {
+          setDone(true);
+          void saveAttempt({ subjectId, title, score, total: questions.length, wrong, mock: true });
+        }}
+      />
+    </div>
+  );
+}
