@@ -1,6 +1,7 @@
 import { z } from "zod";
-import { errorResponse, requireStudent } from "@/lib/server/firebase-admin";
-import { generate, languageName, spendQuota } from "@/lib/server/ai";
+import type { Part } from "@google/genai";
+import { errorResponse, readOwnFile, requireStudent } from "@/lib/server/firebase-admin";
+import { filePart, generate, languageName, spendQuota } from "@/lib/server/ai";
 
 const Body = z.object({
   messages: z
@@ -9,6 +10,10 @@ const Body = z.object({
     .max(30),
   locale: z.enum(["ar", "en"]).default("ar"),
   subject: z.string().max(200).optional(),
+  // Up to three of the student's own files: the answer then comes from them, with page numbers.
+  fileIds: z.array(z.string().min(1)).max(3).default([]),
+  // A photo with the last message, such as a problem to solve step by step (shrunk in the browser).
+  image: z.object({ data: z.string().min(1).max(2_000_000), type: z.enum(["image/jpeg", "image/png", "image/webp"]) }).optional(),
 });
 
 export async function POST(req: Request) {
@@ -17,13 +22,37 @@ export async function POST(req: Request) {
     const body = Body.parse(await req.json());
     await spendQuota(uid, plan);
 
+    const files = await Promise.all(body.fileIds.map((id) => readOwnFile(uid, id)));
+    const grounded = files.length > 0;
+    const contents = body.messages.map((m) => ({
+      role: m.role === "assistant" ? ("model" as const) : ("user" as const),
+      parts: [{ text: m.content }] as Part[],
+    }));
+    const first = contents[0]!;
+    if (grounded) {
+      first.parts = [
+        ...files.map((f) => filePart(f.contentType, f.data)),
+        { text: `The files above are: ${files.map((f, i) => `[${i + 1}] ${String(f.meta.name)}`).join(", ")}` },
+        ...first.parts,
+      ];
+    }
+    if (body.image) {
+      const last = contents[contents.length - 1]!;
+      last.parts = [{ inlineData: { mimeType: body.image.type, data: body.image.data } }, ...last.parts];
+    }
+
     const reply = await generate({
       system:
         "You are a friendly study assistant for university and college students, mostly in Saudi Arabia. " +
         "Explain university material simply and correctly, step by step, with short examples. " +
+        "When the student sends a photo of a problem, solve it step by step, showing every step and the final answer clearly. " +
+        (grounded
+          ? "Answer ONLY from the attached files. After each fact, cite where it came from as (file number, page), for example (1، ص 4). " +
+            "If the files do not contain the answer, say so plainly instead of guessing. "
+          : "") +
         `Answer in ${languageName(body.locale)} unless the student writes in another language. Use Markdown.` +
         (body.subject ? ` The student is currently studying: ${body.subject}.` : ""),
-      parts: body.messages.map((m) => ({ role: m.role === "assistant" ? ("model" as const) : ("user" as const), parts: [{ text: m.content }] })),
+      parts: contents,
     });
     return Response.json({ reply });
   } catch (e) {

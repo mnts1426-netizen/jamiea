@@ -19,7 +19,19 @@ import { useAuth } from "@/components/Providers";
 export type Category = "summary" | "collection" | "pastExam" | "explanation" | "notes" | "other";
 export const CATEGORIES: Category[] = ["summary", "collection", "pastExam", "explanation", "notes", "other"];
 
-export type Subject = { id: string; name: string; code?: string };
+export type GradeItem = { name: string; weight: number; score?: number; max: number };
+export type Subject = {
+  id: string;
+  name: string;
+  code?: string;
+  /** Grades and attendance (the "Grades" page). */
+  credits?: number;
+  grades?: GradeItem[];
+  totalLectures?: number;
+  absences?: string[];
+  /** The letter the student aims for; used for the expected GPA until all grades are in. */
+  target?: string;
+};
 export type FileItem = {
   id: string;
   subjectId: string;
@@ -30,8 +42,25 @@ export type FileItem = {
   category: Category;
   pages?: number;
 };
-export type Task = { id: string; title: string; due?: string; done: boolean; kind: "task" | "exam"; subjectId?: string };
-export type Lecture = { id: string; subjectId: string; day: number; start: string; end: string; room?: string };
+export type Priority = "low" | "medium" | "high";
+export type Repeat = "none" | "daily" | "weekly";
+export type Subtask = { title: string; done: boolean };
+export type Task = {
+  id: string;
+  title: string;
+  due?: string;
+  time?: string;
+  done: boolean;
+  kind: "task" | "exam";
+  subjectId?: string;
+  priority?: Priority;
+  repeat?: Repeat;
+  subtasks?: Subtask[];
+  /** Set on tasks made by the study plan, so they can be told apart and removed together. */
+  planFor?: string;
+};
+/** weeks: every week, or only odd / even weeks of the term (for alternating schedules). */
+export type Lecture = { id: string; subjectId: string; day: number; start: string; end: string; room?: string; weeks?: "all" | "odd" | "even" };
 export type QuizQuestion = { type: "mcq" | "tf"; question: string; options: string[]; answer: number; explanation: string };
 export type FeynmanFeedback = {
   score: number; verdict: string; correct: string[]; gaps: string[];
@@ -55,7 +84,7 @@ export type Session = {
   hour?: number;
 };
 
-type Col = "subjects" | "files" | "tasks" | "lectures" | "quizzes" | "sessions" | "feynman";
+export type Col = "subjects" | "files" | "tasks" | "lectures" | "quizzes" | "sessions" | "cards" | "notes" | "attempts" | "expenses" | "feynman";
 
 /** Live list of one of the signed-in student's collections. */
 export function useCol<T extends { id: string }>(name: Col, order = "createdAt"): { items: T[]; ready: boolean } {
@@ -83,7 +112,7 @@ export const updateItem = (name: Col, id: string, data: DocumentData) => updateD
 export const removeItem = (name: Col, id: string) => deleteDoc(doc(db(), "users", uid(), name, id));
 
 /** Calls one of our own AI routes with the student's sign-in token. */
-export function callAI<T>(route: "summarize" | "quiz" | "classify" | "chat", body: unknown): Promise<T> {
+export function callAI<T>(route: "summarize" | "quiz" | "classify" | "chat" | "study" | "transcribe" | "write", body: unknown): Promise<T> {
   return callApi<T>(`/api/ai/${route}`, body);
 }
 

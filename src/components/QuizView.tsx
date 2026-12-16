@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useI18n } from "@/components/Providers";
 import type { QuizQuestion } from "@/lib/data";
 
-export function QuizView({ questions }: { questions: QuizQuestion[] }) {
+/** onCheck runs once when the student checks their answers, with the questions they got wrong. */
+export function QuizView({ questions, onCheck }: { questions: QuizQuestion[]; onCheck?: (score: number, wrong: string[]) => void }) {
   const { t, fmt } = useI18n();
   const [picked, setPicked] = useState<Record<number, number>>({});
   const [checked, setChecked] = useState(false);
@@ -50,7 +51,10 @@ export function QuizView({ questions }: { questions: QuizQuestion[] }) {
           if (checked) {
             setPicked({});
             setChecked(false);
-          } else setChecked(true);
+          } else {
+            setChecked(true);
+            onCheck?.(score, questions.filter((q, i) => picked[i] !== q.answer).map((q) => `${q.question} — ${q.options[q.answer] ?? ""}`.slice(0, 300)));
+          }
         }}
       >
         {checked ? t.retry : t.check}
