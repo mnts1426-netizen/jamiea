@@ -6,6 +6,8 @@ import { useRef, useState } from "react";
 import { supabase, SUPABASE_BUCKET } from "@/lib/supabase";
 import { useI18n } from "@/components/Providers";
 import { Icon } from "@/components/Icon";
+import { ACCEPT, MAX_UPLOAD, typeLabel, uploadType } from "@/lib/fileTypes";
+import { reportError } from "@/components/ErrorReporter";
 import { Modal } from "@/components/Modal";
 import { Markdown } from "@/components/Markdown";
 import { QuizView } from "@/components/QuizView";
@@ -32,7 +34,7 @@ import {
   type Subject,
 } from "@/lib/data";
 
-const MAX = 20 * 1024 * 1024;
+const MAX = MAX_UPLOAD;
 type Tab = "files" | "notes" | "cards" | "quizzes";
 type Tool = "mock" | "guide" | "mindmap" | "flashcards" | "translate" | "cheatsheet";
 type Result =
@@ -72,16 +74,19 @@ export default function SubjectPage() {
   const upload = async (file: File) => {
     setError("");
     if (file.size > MAX) return setError(t.fileTooBig);
+    const contentType = uploadType(file.name, file.type);
+    if (!contentType) return setError(t.fileType);
     setStatus(t.uploading);
+    let saved = false;
     try {
       const { path, token } = await callApi<{ path: string; token: string }>("/api/files", {
         action: "upload",
         name: file.name,
-        contentType: file.type,
+        contentType,
         size: file.size,
       });
       const { error: upErr } = await supabase().storage.from(SUPABASE_BUCKET).uploadToSignedUrl(path, token, file, {
-        contentType: file.type,
+        contentType,
       });
       if (upErr) throw upErr;
       const doc = await addItem("files", {
@@ -89,13 +94,18 @@ export default function SubjectPage() {
         name: file.name,
         path,
         size: file.size,
-        contentType: file.type,
+        contentType,
         category: "other",
       });
+      saved = true;
       setStatus(t.classifying);
       await callAI("classify", { fileId: doc.id }).catch(() => undefined);
-    } catch {
-      setError(t.aiError);
+    } catch (e) {
+      // Sorting the file by AI is a bonus: a failure there must not look like the upload failed.
+      if (!saved) {
+        setError(t.uploadFailed);
+        reportError(`upload failed: ${e instanceof Error ? e.message : String(e)}`.slice(0, 300));
+      }
     } finally {
       setStatus("");
     }
@@ -214,7 +224,7 @@ export default function SubjectPage() {
           <input
             ref={input}
             type="file"
-            accept="application/pdf,image/png,image/jpeg,image/webp"
+            accept={ACCEPT}
             hidden
             onChange={(e) => {
               const f = e.target.files?.[0];
@@ -266,7 +276,7 @@ export default function SubjectPage() {
             <div key={f.id} className="card card-hover flex flex-col gap-3 p-5">
               <div className="flex items-start gap-3">
                 <div className="flex h-14 w-11 shrink-0 items-center justify-center rounded-xl bg-bg text-[11px] font-bold text-mute">
-                  {f.contentType === "application/pdf" ? "PDF" : "IMG"}
+                  {typeLabel(f.contentType)}
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <button onClick={() => open(f)} className="truncate text-start font-semibold hover:text-acc" title={t.open}>

@@ -29,7 +29,7 @@ export default function FeynmanPage() {
   const [result, setResult] = useState<{ topic: string; feedback: FeynmanFeedback } | null>(null);
 
   const subjectFiles = useMemo(
-    () => files.filter((f) => (!subjectId || f.subjectId === subjectId) && /pdf|image/.test(f.contentType)),
+    () => files.filter((f) => (!subjectId || f.subjectId === subjectId) && /pdf|image|text|officedocument/.test(f.contentType)),
     [files, subjectId],
   );
   const len = explanation.trim().length;
