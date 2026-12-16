@@ -18,7 +18,7 @@ const ar = {
   attachPhoto: "أرفق صورة (مسألة أو صفحة)",
   photoReady: "الصورة جاهزة. اكتب سؤالك أو أرسلها مباشرة.",
   solveThis: "حل هذه المسألة خطوة بخطوة.",
-  sections: { main: "", study: "الدراسة", plan: "التنظيم", progress: "الأداء", community: "المجتمع", owner: "الإدارة" },
+  sections: { main: "", study: "الدراسة", plan: "التنظيم", progress: "الأداء", community: "المجتمع", settings: "الإعدادات", owner: "الإدارة" },
   nav: {
     home: "الرئيسية",
     subjects: "موادي",
@@ -35,6 +35,7 @@ const ar = {
     progressPoints: "النقاط",
     groups: "مجموعات المذاكرة",
     library: "مكتبة المقررات",
+    appearance: "مظهري",
     admin: "لوحة التحكم",
   } as Record<string, string>,
   tabs: { files: "الملفات", notes: "الملاحظات", cards: "البطاقات" },
@@ -370,7 +371,7 @@ const en: ExtraDict = {
   attachPhoto: "Attach a photo (a problem or a page)",
   photoReady: "Photo ready. Type your question or just send it.",
   solveThis: "Solve this problem step by step.",
-  sections: { main: "", study: "Study", plan: "Organise", progress: "Progress", community: "Community", owner: "Admin" },
+  sections: { main: "", study: "Study", plan: "Organise", progress: "Progress", community: "Community", settings: "Settings", owner: "Admin" },
   nav: {
     home: "Home",
     subjects: "My subjects",
@@ -387,6 +388,7 @@ const en: ExtraDict = {
     progressPoints: "Points",
     groups: "Study groups",
     library: "Course library",
+    appearance: "Appearance",
     admin: "Admin",
   },
   tabs: { files: "Files", notes: "Notes", cards: "Flashcards" },

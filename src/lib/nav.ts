@@ -4,7 +4,7 @@ import type { IconName } from "@/components/Icon";
    Pages another part of the work is still building are listed with ready: false and stay hidden until they exist. */
 
 export type NavItem = { key: string; href: string; icon: IconName; ready?: boolean };
-export type NavGroup = { key: "main" | "study" | "plan" | "progress" | "community" | "owner"; items: NavItem[] };
+export type NavGroup = { key: "main" | "study" | "plan" | "progress" | "community" | "settings" | "owner"; items: NavItem[] };
 
 export const NAV_GROUPS: NavGroup[] = [
   { key: "main", items: [{ key: "home", href: "/dashboard", icon: "home" }] },
@@ -15,7 +15,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { key: "review", href: "/review", icon: "cards" },
       { key: "assistant", href: "/assistant", icon: "sparkle" },
       { key: "feynman", href: "/feynman", icon: "bulb", ready: false },
-      { key: "focus", href: "/focus", icon: "target", ready: false },
+      { key: "focus", href: "/focus", icon: "target" },
       { key: "notebooks", href: "/notebooks", icon: "edit", ready: false },
     ],
   },
@@ -32,7 +32,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { key: "grades", href: "/grades", icon: "chart" },
       { key: "stats", href: "/stats", icon: "trend" },
-      { key: "progressPoints", href: "/progress", icon: "flame", ready: false },
+      { key: "progressPoints", href: "/progress", icon: "flame" },
     ],
   },
   {
@@ -43,6 +43,9 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
 ];
+
+/** Personal settings sit at the bottom of the menu, above the owner's pages. */
+export const SETTINGS_GROUP: NavGroup = { key: "settings", items: [{ key: "appearance", href: "/appearance", icon: "settings", ready: false }] };
 
 export const OWNER_GROUP: NavGroup = { key: "owner", items: [{ key: "admin", href: "/admin", icon: "shield" }] };
 

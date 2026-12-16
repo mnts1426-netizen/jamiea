@@ -9,7 +9,7 @@ import { useAuth, useI18n, useTheme } from "@/components/Providers";
 import { Icon } from "@/components/Icon";
 import { Reminders } from "@/components/Reminders";
 import { useX } from "@/lib/dictionary-extra";
-import { NAV_GROUPS, OWNER_GROUP, PHONE_BAR, visible, type NavItem } from "@/lib/nav";
+import { NAV_GROUPS, OWNER_GROUP, PHONE_BAR, SETTINGS_GROUP, visible, type NavItem } from "@/lib/nav";
 import { AssistantPanel } from "@/components/AssistantPanel";
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -29,13 +29,12 @@ export function AppShell({ children }: { children: ReactNode }) {
     setCollapsed(localStorage.getItem("navCollapsed") === "1");
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") void navigator.serviceWorker.register("/sw.js").catch(() => undefined);
   }, []);
-  useEffect(() => setMore(false), [path]);
 
   useEffect(() => {
     if (!loading && !user) router.replace("/login");
   }, [loading, user, router]);
 
-  const groups = visible(profile?.role === "admin" ? [...NAV_GROUPS, OWNER_GROUP] : NAV_GROUPS);
+  const groups = visible([...NAV_GROUPS, SETTINGS_GROUP, ...(profile?.role === "admin" ? [OWNER_GROUP] : [])]);
   const isActive = (i: NavItem) => path === i.href || path.startsWith(`${i.href}/`);
   const label = (i: NavItem) => x.nav[i.key as keyof typeof x.nav] ?? i.key;
   const phoneItems = PHONE_BAR.map((k) => groups.flatMap((g) => g.items).find((i) => i.key === k)).filter(Boolean) as NavItem[];
@@ -185,6 +184,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <Link
                       key={i.key}
                       href={i.href}
+                      onClick={() => setMore(false)}
                       className={`flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-2xl border p-2 text-center text-xs ${
                         isActive(i) ? "border-acc bg-acc-soft font-bold text-acc" : "border-line"
                       }`}
