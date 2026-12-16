@@ -22,6 +22,25 @@ export class HttpError extends Error {
   }
 }
 
+/** Checks the caller's sign-in token only (any account status), for the student's own account actions. */
+export async function requireUser(req: Request): Promise<string> {
+  const header = req.headers.get("authorization") ?? "";
+  const token = header.startsWith("Bearer ") ? header.slice(7) : "";
+  if (!token) throw new HttpError(401, "missing token");
+  try {
+    return (await adminAuth().verifyIdToken(token)).uid;
+  } catch {
+    throw new HttpError(401, "invalid token");
+  }
+}
+
+/** Checks that the caller is the platform's owner (role "admin"). */
+export async function requireAdmin(req: Request): Promise<string> {
+  const uid = await requireUser(req);
+  if ((await adminDb().doc(`users/${uid}`).get()).data()?.role !== "admin") throw new HttpError(403, "owner only");
+  return uid;
+}
+
 /** Checks the caller's sign-in token and that the owner has activated their account. */
 export async function requireStudent(req: Request): Promise<{ uid: string; plan: string }> {
   const header = req.headers.get("authorization") ?? "";
