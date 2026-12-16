@@ -374,9 +374,9 @@ function FieldsDemo() {
   return (
     <div className="card grid gap-5 p-5 md:grid-cols-2">
       <label className="field">
-        <span className="field-label">البريد الجامعي</span>
-        <input className="input" type="email" placeholder="4xxxxxxxx@kku.edu.sa" dir="ltr" />
-        <span className="field-hint">لازم ينتهي بـ kku.edu.sa</span>
+        <span className="field-label">البريد الإلكتروني (اختياري)</span>
+        <input className="input" type="email" placeholder="name@example.com" dir="ltr" />
+        <span className="field-hint">نستخدمه بس لو نسيت كلمة المرور.</span>
       </label>
       <label className="field">
         <span className="field-label">كلمة المرور</span>
