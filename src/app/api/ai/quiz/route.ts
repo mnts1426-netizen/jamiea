@@ -24,9 +24,9 @@ const QuizSchema = z.object({
 
 export async function POST(req: Request) {
   try {
-    const { uid, plan } = await requireStudent(req);
+    const { uid, plan, createdAt } = await requireStudent(req);
     const body = Body.parse(await req.json());
-    await spendQuota(uid, plan);
+    await spendQuota(uid, plan, createdAt);
     const file = await readOwnFile(uid, body.fileId);
 
     const text = await generate({

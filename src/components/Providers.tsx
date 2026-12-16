@@ -26,6 +26,7 @@ export type Profile = {
   status: "pending" | "approved" | "suspended";
   role: "student" | "admin";
   plan: "free" | "basic" | "premium";
+  createdAt?: { toMillis(): number };
 };
 type AuthState = { user: User | null; profile: Profile | null; loading: boolean };
 const AuthCtx = createContext<AuthState>({ user: null, profile: null, loading: true });

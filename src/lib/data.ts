@@ -86,16 +86,59 @@ export type Session = {
 
 export type Col = "subjects" | "files" | "tasks" | "lectures" | "quizzes" | "sessions" | "cards" | "notes" | "attempts" | "expenses" | "feynman";
 
+type ColState = { items: { id: string }[]; ready: boolean };
+type Shared = { state: ColState; subs: Set<(s: ColState) => void>; stop: () => void; linger?: ReturnType<typeof setTimeout> };
+/** One live listener per collection, shared by every part of the page that shows it, and kept for a while after
+ * the student leaves the page, so coming back costs no new database reads. */
+const shared = new Map<string, Shared>();
+const LINGER_MS = 5 * 60_000;
+
+function listen(uid: string, name: Col, order: string, cb: (s: ColState) => void): () => void {
+  const key = `${uid}/${name}/${order}`;
+  let entry = shared.get(key);
+  if (!entry) {
+    const created: Shared = { state: { items: [], ready: false }, subs: new Set(), stop: () => {} };
+    const q = query(collection(db(), "users", uid, name), orderBy(order, "desc"));
+    created.stop = onSnapshot(
+      q,
+      (snap) => {
+        created.state = { items: snap.docs.map((d) => ({ id: d.id, ...(d.data() as DocumentData) })), ready: true };
+        created.subs.forEach((f) => f(created.state));
+      },
+      () => {
+        // Signed out or no access: drop the listener so the next page starts a fresh one.
+        created.state = { ...created.state, ready: true };
+        created.subs.forEach((f) => f(created.state));
+        clearTimeout(created.linger);
+        created.stop();
+        shared.delete(key);
+      },
+    );
+    shared.set(key, created);
+    entry = created;
+  }
+  const e = entry;
+  clearTimeout(e.linger);
+  e.subs.add(cb);
+  if (e.state.ready) cb(e.state);
+  return () => {
+    e.subs.delete(cb);
+    if (e.subs.size) return;
+    e.linger = setTimeout(() => {
+      if (e.subs.size) return;
+      e.stop();
+      if (shared.get(key) === e) shared.delete(key);
+    }, LINGER_MS);
+  };
+}
+
 /** Live list of one of the signed-in student's collections. */
 export function useCol<T extends { id: string }>(name: Col, order = "createdAt"): { items: T[]; ready: boolean } {
   const { user } = useAuth();
   const [state, setState] = useState<{ items: T[]; ready: boolean }>({ items: [], ready: false });
   useEffect(() => {
     if (!user) return;
-    const q = query(collection(db(), "users", user.uid, name), orderBy(order, "desc"));
-    return onSnapshot(q, (snap) =>
-      setState({ items: snap.docs.map((d) => ({ id: d.id, ...(d.data() as DocumentData) }) as T), ready: true }),
-    );
+    return listen(user.uid, name, order, (s) => setState(s as { items: T[]; ready: boolean }));
   }, [user, name, order]);
   return state;
 }
@@ -124,7 +167,13 @@ export async function callApi<T>(url: string, body: unknown): Promise<T> {
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
     body: JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(await res.text());
+  if (!res.ok) {
+    // The daily limit and a busy AI service are explained once, in a notice over the page (AiNotice).
+    if (res.status === 429 || res.status === 503) {
+      window.dispatchEvent(new CustomEvent("ai-notice", { detail: res.status === 429 ? "limit" : "busy" }));
+    }
+    throw new Error(await res.text());
+  }
   return (await res.json()) as T;
 }
 

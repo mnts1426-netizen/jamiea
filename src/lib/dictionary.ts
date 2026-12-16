@@ -447,6 +447,13 @@ export const ar = {
     close: "إغلاق",
   },
   ann: { dismiss: "إخفاء" },
+  aiN: {
+    limitTitle: "خلصت طلباتك من المساعد لليوم",
+    limitBody: "حدك اليومي {n} طلبات، ويتجدد الساعة 3 الفجر بتوقيت الرياض. ملخصاتك وأسئلتك المحفوظة تقدر تفتحها عادي.",
+    newNote: "الحسابات الجديدة لها حد أقل في أول يوم، ويرتفع بكرة تلقائيا.",
+    busyTitle: "المساعد مزدحم الحين",
+    busyBody: "طلاب كثير يستخدمونه بنفس الوقت. جرّب بعد دقيقة.",
+  },
   err: {
     title: "صار خطأ في هذي الصفحة",
     sub: "سجّلنا الخطأ عشان نصلحه. جرّب تحدّث الصفحة.",
@@ -960,6 +967,13 @@ export const en: Dict = {
     close: "Close",
   },
   ann: { dismiss: "Dismiss" },
+  aiN: {
+    limitTitle: "You've used today's assistant requests",
+    limitBody: "Your daily limit is {n} requests; it resets at 3 AM Riyadh time. Your saved summaries and quizzes still open as usual.",
+    newNote: "New accounts get a lower limit on their first day; it rises tomorrow on its own.",
+    busyTitle: "The assistant is busy right now",
+    busyBody: "Many students are using it at once. Try again in a minute.",
+  },
   err: {
     title: "Something went wrong on this page",
     sub: "We logged the error so we can fix it. Try reloading the page.",

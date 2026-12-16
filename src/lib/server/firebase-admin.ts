@@ -42,7 +42,7 @@ export async function requireAdmin(req: Request): Promise<string> {
 }
 
 /** Checks the caller's sign-in token and that the owner has activated their account. */
-export async function requireStudent(req: Request): Promise<{ uid: string; plan: string }> {
+export async function requireStudent(req: Request): Promise<{ uid: string; plan: string; createdAt?: number }> {
   const header = req.headers.get("authorization") ?? "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : "";
   if (!token) throw new HttpError(401, "missing token");
@@ -54,7 +54,8 @@ export async function requireStudent(req: Request): Promise<{ uid: string; plan:
   }
   const profile = (await adminDb().doc(`users/${uid}`).get()).data();
   if (profile?.status !== "approved") throw new HttpError(403, "account not active");
-  return { uid, plan: String(profile.plan ?? "free") };
+  const created = profile.createdAt as { toMillis?: () => number } | undefined;
+  return { uid, plan: String(profile.plan ?? "free"), createdAt: created?.toMillis?.() };
 }
 
 /** Reads a file the student uploaded, only from inside their own folder. */

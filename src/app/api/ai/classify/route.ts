@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { adminDb, errorResponse, readOwnFile, requireStudent } from "@/lib/server/firebase-admin";
-import { filePart, generate, spendQuota } from "@/lib/server/ai";
+import { cachedAnswer, contentKey, filePart, generate, saveAnswer, spendQuota } from "@/lib/server/ai";
 
 const Body = z.object({ fileId: z.string().min(1) });
 const Result = z.object({
@@ -11,12 +11,15 @@ const Result = z.object({
 
 export async function POST(req: Request) {
   try {
-    const { uid, plan } = await requireStudent(req);
+    const { uid, plan, createdAt } = await requireStudent(req);
     const { fileId } = Body.parse(await req.json());
-    await spendQuota(uid, plan);
     const file = await readOwnFile(uid, fileId);
+    // The same file uploaded by another student was already sorted: reuse that, with no new AI request.
+    const key = `cls_${contentKey(file.data)}`;
+    const shared = await cachedAnswer(key);
+    if (!shared) await spendQuota(uid, plan, createdAt);
 
-    const text = await generate({
+    const text = shared ?? await generate({
       system:
         "Classify a university study file by what it is. summary: a summary of lecture content. " +
         "collection: a compiled set of questions or material gathered by students (تجميعات). " +
@@ -27,6 +30,7 @@ export async function POST(req: Request) {
       json: z.toJSONSchema(Result),
       maxOutputTokens: 2000,
     });
+    if (!shared) saveAnswer(key, text);
     const result = Result.safeParse(JSON.parse(text)).data;
     const category = result?.category ?? "other";
     const keywords = (result?.keywords ?? []).map((k) => k.trim()).filter(Boolean).slice(0, 30);

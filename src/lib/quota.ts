@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/components/Providers";
-import { DAILY_AI_LIMIT, usageDay } from "@/lib/limits";
+import { aiLimit, usageDay } from "@/lib/limits";
 
 /** How many AI requests the student has used today, and their plan's daily limit. */
 export function useAiQuota(): { used: number; limit: number; ready: boolean } {
@@ -18,6 +18,6 @@ export function useAiQuota(): { used: number; limit: number; ready: boolean } {
       () => setUsed(0),
     );
   }, [user]);
-  const limit = DAILY_AI_LIMIT[profile?.plan ?? "free"] ?? DAILY_AI_LIMIT.free;
+  const limit = aiLimit(profile?.plan, profile?.createdAt?.toMillis?.());
   return { used: used ?? 0, limit, ready: used !== null };
 }

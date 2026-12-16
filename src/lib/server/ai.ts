@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { GoogleGenAI, type Part } from "@google/genai";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminDb, HttpError } from "./firebase-admin";
@@ -9,18 +10,42 @@ export const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 let client: GoogleGenAI | undefined;
 export const gemini = () => (client ??= new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY }));
 
-import { DAILY_AI_LIMIT as DAILY_LIMIT, usageDay } from "@/lib/limits";
+import { aiLimit, usageDay } from "@/lib/limits";
 
-export async function spendQuota(uid: string, plan: string): Promise<void> {
+/** Counts one AI request against the student's daily limit, and in the site-wide daily totals the admin page shows. */
+export async function spendQuota(uid: string, plan: string, createdAt?: number): Promise<void> {
   const day = usageDay();
   const ref = adminDb().doc(`users/${uid}/usage/${day}`);
-  const limit = DAILY_LIMIT[plan] ?? DAILY_LIMIT.free;
+  const limit = aiLimit(plan, createdAt);
   await adminDb().runTransaction(async (tx) => {
     const used = Number((await tx.get(ref)).data()?.count ?? 0);
     if (used >= limit) throw new HttpError(429, "daily limit reached");
     tx.set(ref, { count: FieldValue.increment(1) }, { merge: true });
   });
+  countStat("ai");
 }
+
+/** Site-wide daily totals (stats/{day}), read by the admin page. Never blocks or fails the request. */
+export function countStat(field: "ai" | "aiCached" | "aiBusy"): void {
+  void adminDb()
+    .doc(`stats/${usageDay()}`)
+    .set({ [field]: FieldValue.increment(1), day: usageDay() }, { merge: true })
+    .catch(() => {});
+}
+
+/** AI answers kept by the material's content, so the same file uploaded by many students is processed once. */
+export async function cachedAnswer(key: string): Promise<string | undefined> {
+  const snap = await adminDb().doc(`aiCache/${key}`).get();
+  const text = snap.data()?.text;
+  if (typeof text === "string") countStat("aiCached");
+  return typeof text === "string" ? text : undefined;
+}
+export function saveAnswer(key: string, text: string): void {
+  // A Firestore document holds up to 1 MiB; very long answers are simply not shared.
+  if (text.length > 400_000) return;
+  void adminDb().doc(`aiCache/${key}`).set({ text, at: FieldValue.serverTimestamp() }).catch(() => {});
+}
+export const contentKey = (base64: string) => createHash("sha256").update(base64).digest("hex");
 
 const SUPPORTED = ["application/pdf", "image/png", "image/jpeg", "image/webp", "image/heic", "image/heif", "text/plain", "text/markdown"];
 
@@ -56,7 +81,10 @@ export async function generate(opts: {
   } catch (e) {
     const status = (e as { status?: number }).status;
     // 429 from Google means the free tier's limit for now is used up.
-    if (status === 429) throw new HttpError(503, "ai busy, try again shortly");
+    if (status === 429) {
+      countStat("aiBusy");
+      throw new HttpError(503, "ai busy, try again shortly");
+    }
     throw e;
   }
   if (res.promptFeedback?.blockReason) throw new HttpError(422, "request declined");

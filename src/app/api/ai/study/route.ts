@@ -40,7 +40,7 @@ const SYSTEM =
 
 export async function POST(req: Request) {
   try {
-    const { uid, plan } = await requireStudent(req);
+    const { uid, plan, createdAt } = await requireStudent(req);
     const body = Body.parse(await req.json());
     const lang = languageName(body.locale);
 
@@ -49,7 +49,7 @@ export async function POST(req: Request) {
       const snap = await adminDb().collection(`users/${uid}/attempts`).where("subjectId", "==", body.subjectId).limit(30).get();
       const wrong = snap.docs.flatMap((d) => (d.data().wrong as string[] | undefined) ?? []).slice(-120);
       if (!wrong.length) return Response.json({ report: "" });
-      await spendQuota(uid, plan);
+      await spendQuota(uid, plan, createdAt);
       const report = await generate({
         system: SYSTEM,
         parts: [
@@ -68,7 +68,7 @@ export async function POST(req: Request) {
 
     if (!body.fileIds.length && !body.text) throw new HttpError(400, "fileIds or text required");
     if (body.text && body.mode === "mock") throw new HttpError(400, "mock exams use files");
-    await spendQuota(uid, plan);
+    await spendQuota(uid, plan, createdAt);
     const files = await Promise.all(body.fileIds.map((id) => readOwnFile(uid, id)));
     const parts: Part[] = body.text ? [{ text: `<material>\n${body.text}\n</material>` }] : files.map((f) => filePart(f.contentType, f.data));
 

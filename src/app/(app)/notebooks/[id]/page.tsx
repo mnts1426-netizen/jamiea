@@ -93,6 +93,9 @@ function hits(s: Stroke, x: number, y: number, r: number) {
 
 /* ---------- page ---------- */
 
+/** How long after the last stroke the page is saved. Longer means fewer database writes. */
+const SAVE_DELAY = 2500;
+
 export default function NotebookPage() {
   const { id } = useParams<{ id: string }>();
   const { t, fmt } = useI18n();
@@ -227,21 +230,42 @@ export default function NotebookPage() {
 
   /* ---------- saving ---------- */
 
+  // Ink is saved a moment after the student stops writing (one write, not one per stroke), and at once when
+  // they turn the page, leave it or switch apps. The notebook's "last edited" time is touched at most once a minute.
+  const pending = useRef<{ nbId: string; n: number; strokes: Stroke[] } | null>(null);
+  const touched = useRef(0);
+  const flush = useCallback(() => {
+    clearTimeout(saveTimer.current);
+    const job = pending.current;
+    if (!job) return;
+    pending.current = null;
+    savePage(job.nbId, job.n, job.strokes)
+      .then(() => {
+        setSave("saved");
+        if (Date.now() - touched.current > 60_000) {
+          touched.current = Date.now();
+          void updateNotebook(job.nbId, {}).catch(() => {});
+        }
+      })
+      .catch(() => setSave("error"));
+  }, []);
   const persist = useCallback((next: Stroke[]) => {
     if (!nb) return;
     setSave("saving");
     clearTimeout(saveTimer.current);
-    const nbId = nb.id;
-    const n = page;
-    saveTimer.current = setTimeout(() => {
-      savePage(nbId, n, next)
-        .then(() => {
-          setSave("saved");
-          void updateNotebook(nbId, {}).catch(() => {});
-        })
-        .catch(() => setSave("error"));
-    }, 700);
-  }, [nb, page]);
+    pending.current = { nbId: nb.id, n: page, strokes: next };
+    saveTimer.current = setTimeout(flush, SAVE_DELAY);
+  }, [nb, page, flush]);
+  useEffect(() => {
+    const onHide = () => document.visibilityState === "hidden" && flush();
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", flush);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", flush);
+      flush(); // turning the page or leaving the notebook
+    };
+  }, [flush, page]);
 
   const commit = (next: Stroke[]) => {
     history.current.undo.push(strokes ?? []);
