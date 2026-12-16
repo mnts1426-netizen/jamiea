@@ -76,7 +76,7 @@ export type Session = {
   hour?: number;
 };
 
-export type Col = "subjects" | "files" | "tasks" | "lectures" | "quizzes" | "sessions" | "cards" | "notes" | "attempts";
+export type Col = "subjects" | "files" | "tasks" | "lectures" | "quizzes" | "sessions" | "cards" | "notes" | "attempts" | "expenses";
 
 /** Live list of one of the signed-in student's collections. */
 export function useCol<T extends { id: string }>(name: Col, order = "createdAt"): { items: T[]; ready: boolean } {
@@ -104,7 +104,7 @@ export const updateItem = (name: Col, id: string, data: DocumentData) => updateD
 export const removeItem = (name: Col, id: string) => deleteDoc(doc(db(), "users", uid(), name, id));
 
 /** Calls one of our own AI routes with the student's sign-in token. */
-export function callAI<T>(route: "summarize" | "quiz" | "classify" | "chat" | "study" | "transcribe", body: unknown): Promise<T> {
+export function callAI<T>(route: "summarize" | "quiz" | "classify" | "chat" | "study" | "transcribe" | "write", body: unknown): Promise<T> {
   return callApi<T>(`/api/ai/${route}`, body);
 }
 

@@ -34,7 +34,7 @@ import {
 
 const MAX = 20 * 1024 * 1024;
 type Tab = "files" | "notes" | "cards" | "quizzes";
-type Tool = "mock" | "guide" | "mindmap" | "flashcards";
+type Tool = "mock" | "guide" | "mindmap" | "flashcards" | "translate" | "cheatsheet";
 type Result =
   | { kind: "pick"; tool: Tool }
   | { kind: "busy"; tool: Tool }
@@ -128,8 +128,10 @@ export default function SubjectPage() {
     setResult({ kind: "busy", tool });
     try {
       const count = tool === "mock" ? 25 : 15;
+      // Translation is one file at a time: a long file in another language is already a lot of text.
+      if (tool === "translate") fileIds = fileIds.slice(0, 1);
       const r = await callAI<Record<string, unknown>>("study", { mode: tool, fileIds, count, locale });
-      if (tool === "guide") setResult({ kind: "guide", text: String(r.guide), title: `${x.tools.guide}: ${subject?.name ?? ""}` });
+      if (tool === "guide" || tool === "translate" || tool === "cheatsheet") setResult({ kind: "guide", text: String(r.guide), title: `${x.tools[tool]}: ${subject?.name ?? ""}` });
       if (tool === "mindmap") setResult({ kind: "mindmap", map: r.map as MapNode });
       if (tool === "flashcards") setResult({ kind: "flashcards", cards: r.cards as { front: string; back: string }[] });
       if (tool === "mock") setResult({ kind: "mock", title: String(r.title), questions: r.questions as QuizQuestion[] });
@@ -182,11 +184,13 @@ export default function SubjectPage() {
   ];
   const cats = CATEGORIES.filter((c) => files.some((f) => f.category === c));
   const shown = cat === "all" ? files : files.filter((f) => f.category === cat);
-  const tools: { tool: Tool | "record"; icon: "timer" | "map" | "note" | "cards" | "mic"; label: string; sub: string }[] = [
+  const tools: { tool: Tool | "record"; icon: "timer" | "map" | "note" | "cards" | "mic" | "globe" | "file"; label: string; sub: string }[] = [
     { tool: "mock", icon: "timer", label: x.tools.mock, sub: x.tools.mockSub },
     { tool: "flashcards", icon: "cards", label: x.tools.flashcards, sub: x.tools.flashcardsSub },
     { tool: "mindmap", icon: "map", label: x.tools.mindmap, sub: x.tools.mindmapSub },
     { tool: "guide", icon: "note", label: x.tools.guide, sub: x.tools.guideSub },
+    { tool: "cheatsheet", icon: "file", label: x.tools.cheatsheet, sub: x.tools.cheatsheetSub },
+    { tool: "translate", icon: "globe", label: x.tools.translate, sub: x.tools.translateSub },
     { tool: "record", icon: "mic", label: x.tools.record, sub: x.tools.recordSub },
   ];
 
@@ -226,7 +230,7 @@ export default function SubjectPage() {
 
       <section className="flex flex-col gap-3" aria-label={x.tools.title}>
         <h2 className="t-h3">{x.tools.title}</h2>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
           {tools.map((tl) => (
             <button
               key={tl.tool}
@@ -301,9 +305,9 @@ export default function SubjectPage() {
                 </button>
                 {menu === f.id && (
                   <div className="absolute bottom-11 end-0 z-20 flex w-52 flex-col rounded-2xl border border-line bg-card p-1.5 shadow-lg" onMouseLeave={() => setMenu("")}>
-                    {(["flashcards", "mindmap", "guide"] as Tool[]).map((tool) => (
+                    {(["flashcards", "mindmap", "guide", "cheatsheet", "translate"] as Tool[]).map((tool) => (
                       <button key={tool} className="flex items-center gap-2 rounded-xl px-3 py-2 text-start text-sm hover:bg-bg" onClick={() => { setMenu(""); void runTool(tool, [f.id]); }}>
-                        <Icon name={tool === "flashcards" ? "cards" : tool === "mindmap" ? "map" : "note"} size={16} /> {x.tools[tool]}
+                        <Icon name={tool === "flashcards" ? "cards" : tool === "mindmap" ? "map" : tool === "translate" ? "globe" : tool === "cheatsheet" ? "file" : "note"} size={16} /> {x.tools[tool]}
                       </button>
                     ))}
                     <button className="flex items-center gap-2 rounded-xl px-3 py-2 text-start text-sm hover:bg-bg" onClick={() => { setMenu(""); setCourse(subject?.code ?? ""); setResult({ kind: "share", file: f }); }}>

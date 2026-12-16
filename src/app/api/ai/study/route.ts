@@ -8,7 +8,7 @@ import { filePart, generate, languageName, spendQuota } from "@/lib/server/ai";
    flashcards, a mind map, a study guide, a timed mock exam, and the weak-topics report. */
 
 const Body = z.object({
-  mode: z.enum(["flashcards", "mindmap", "guide", "mock", "weakness"]),
+  mode: z.enum(["flashcards", "mindmap", "guide", "mock", "weakness", "translate", "cheatsheet"]),
   fileIds: z.array(z.string().min(1)).max(3).default([]),
   subjectId: z.string().max(100).optional(),
   count: z.number().int().min(5).max(40).default(15),
@@ -102,6 +102,40 @@ export async function POST(req: Request) {
       const map = MindMap.safeParse(JSON.parse(text));
       if (!map.success) throw new HttpError(502, "mind map could not be read");
       return Response.json({ map: map.data });
+    }
+
+    if (body.mode === "translate") {
+      // English material is common: give the student the same content in Arabic, keeping the English terms beside it.
+      const text = await generate({
+        system: SYSTEM,
+        parts: [
+          ...parts,
+          {
+            text:
+              "Translate this material into clear Modern Standard Arabic, in Markdown, keeping its structure (headings, lists, tables). " +
+              "After each technical term, keep the English term in brackets, e.g. التباين (Variance). Keep formulas and code unchanged. " +
+              "If it is long, translate everything faithfully; do not summarise.",
+          },
+        ],
+        maxOutputTokens: 60000,
+      });
+      return Response.json({ guide: text });
+    }
+
+    if (body.mode === "cheatsheet") {
+      const text = await generate({
+        system: SYSTEM,
+        parts: [
+          ...parts,
+          {
+            text:
+              `Make a one-page revision cheat sheet in ${lang}, in compact Markdown: the key formulas, definitions, rules and ` +
+              "typical traps, grouped under short headings, with no long sentences. It should fit on one printed page.",
+          },
+        ],
+        maxOutputTokens: 8000,
+      });
+      return Response.json({ guide: text });
     }
 
     if (body.mode === "guide") {

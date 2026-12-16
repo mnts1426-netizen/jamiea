@@ -14,9 +14,10 @@ export const NAV_GROUPS: NavGroup[] = [
       { key: "subjects", href: "/subjects", icon: "book" },
       { key: "review", href: "/review", icon: "cards" },
       { key: "assistant", href: "/assistant", icon: "sparkle" },
+      { key: "writing", href: "/writing", icon: "edit" },
       { key: "feynman", href: "/feynman", icon: "bulb", ready: false },
       { key: "focus", href: "/focus", icon: "target" },
-      { key: "notebooks", href: "/notebooks", icon: "edit", ready: false },
+      { key: "notebooks", href: "/notebooks", icon: "note", ready: false },
     ],
   },
   {
@@ -25,6 +26,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { key: "schedule", href: "/schedule", icon: "clock" },
       { key: "calendar", href: "/calendar", icon: "calendar" },
       { key: "tasks", href: "/tasks", icon: "check" },
+      { key: "budget", href: "/budget", icon: "wallet" },
     ],
   },
   {
@@ -45,7 +47,11 @@ export const NAV_GROUPS: NavGroup[] = [
 ];
 
 /** Personal settings sit at the bottom of the menu, above the owner's pages. */
-export const SETTINGS_GROUP: NavGroup = { key: "settings", items: [{ key: "appearance", href: "/appearance", icon: "settings", ready: false }] };
+export const SETTINGS_GROUP: NavGroup = { key: "settings", items: [
+    { key: "appearance", href: "/appearance", icon: "settings", ready: false },
+    { key: "data", href: "/data", icon: "inbox" },
+  ],
+};
 
 export const OWNER_GROUP: NavGroup = { key: "owner", items: [{ key: "admin", href: "/admin", icon: "shield" }] };
 
