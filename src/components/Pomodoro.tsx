@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/components/Providers";
 import { addItem, todayKey } from "@/lib/data";
@@ -95,6 +96,10 @@ export function Pomodoro() {
         </button>
       </div>
       <AmbientPicker compact />
+      <div className="flex w-full justify-between t-sm">
+        <Link href="/focus" className="link">{t.fx.navFocus}</Link>
+        <Link href="/progress" className="link">{t.fx.navProgress}</Link>
+      </div>
     </div>
   );
 }
