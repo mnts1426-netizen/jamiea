@@ -85,7 +85,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {!collapsed && (
             <div className="flex flex-col">
               <strong className="text-base">{t.appName}</strong>
-              <span className="text-xs text-mute">{t.university}</span>
+              <span className="text-xs text-mute">{t.tagline}</span>
             </div>
           )}
         </div>

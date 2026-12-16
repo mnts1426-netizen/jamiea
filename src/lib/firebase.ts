@@ -24,5 +24,5 @@ function firebaseApp(): FirebaseApp {
 export const auth = (): Auth => getAuth(firebaseApp());
 export const db = (): Firestore => getFirestore(firebaseApp());
 
-/** Sign-up is limited to this email domain when it is set (e.g. the university's). */
+/** Sign-up is limited to this email domain when it is set (empty means anyone). */
 export const allowedEmailDomain = (process.env.NEXT_PUBLIC_ALLOWED_EMAIL_DOMAIN ?? "").trim().toLowerCase();

@@ -93,7 +93,7 @@ export default function Login() {
           </div>
           <div className="flex flex-col">
             <strong>{t.appName}</strong>
-            <span className="t-sm opacity-85">{t.university}</span>
+            <span className="t-sm opacity-85">{t.tagline}</span>
           </div>
         </div>
         <div className="flex max-w-lg flex-col gap-4">

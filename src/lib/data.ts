@@ -34,7 +34,18 @@ export type Task = { id: string; title: string; due?: string; done: boolean; kin
 export type Lecture = { id: string; subjectId: string; day: number; start: string; end: string; room?: string };
 export type QuizQuestion = { type: "mcq" | "tf"; question: string; options: string[]; answer: number; explanation: string };
 export type Quiz = { id: string; fileId: string; subjectId: string; title: string; questions: QuizQuestion[] };
-export type Session = { id: string; minutes: number; day: string };
+export type Session = {
+  id: string;
+  minutes: number;
+  day: string;
+  subjectId?: string;
+  /** Focus mode only: how often the student left the page, seconds away, and the 0-100 score. */
+  distractions?: number;
+  awaySeconds?: number;
+  score?: number;
+  /** Hour of day (0-23) the session ended. */
+  hour?: number;
+};
 
 type Col = "subjects" | "files" | "tasks" | "lectures" | "quizzes" | "sessions";
 
@@ -80,4 +91,9 @@ export async function callApi<T>(url: string, body: unknown): Promise<T> {
   return (await res.json()) as T;
 }
 
-export const todayKey = () => new Date().toISOString().slice(0, 10);
+/** The date as YYYY-MM-DD in the student's own time zone. */
+export const dayKey = (d: Date) => {
+  const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0, 10);
+};
+export const todayKey = () => dayKey(new Date());

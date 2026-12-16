@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/components/Providers";
 import { addItem, todayKey } from "@/lib/data";
+import { AmbientPicker } from "@/components/AmbientPicker";
 
 const FOCUS = 25 * 60;
 const BREAK = 5 * 60;
@@ -93,6 +94,7 @@ export function Pomodoro() {
           {t.reset}
         </button>
       </div>
+      <AmbientPicker compact />
     </div>
   );
 }

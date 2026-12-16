@@ -33,7 +33,7 @@ export async function POST(req: Request) {
 
     const summary = await generate({
       system:
-        "You are a study assistant for university students at King Khalid University. " +
+        "You are a study assistant for university students. " +
         "You write clear, well organised study summaries in Markdown, with headings and bullet points. " +
         "Stay faithful to the material: do not add facts that are not in it.",
       parts: [material, { text: `Write ${LENGTH[body.level]} of this material, in ${languageName(body.locale)}.` }],
