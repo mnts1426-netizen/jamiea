@@ -62,6 +62,14 @@ export type Task = {
 /** weeks: every week, or only odd / even weeks of the term (for alternating schedules). */
 export type Lecture = { id: string; subjectId: string; day: number; start: string; end: string; room?: string; weeks?: "all" | "odd" | "even" };
 export type QuizQuestion = { type: "mcq" | "tf"; question: string; options: string[]; answer: number; explanation: string };
+export type FeynmanFeedback = {
+  score: number; verdict: string; correct: string[]; gaps: string[];
+  mistakes: { said: string; fix: string }[]; jargon: string[]; simpler: string; questions: string[];
+};
+export type FeynmanAttempt = {
+  id: string; topic: string; explanation: string; audience: "child" | "friend" | "teacher";
+  subjectId?: string; fileId?: string; feedback: FeynmanFeedback;
+};
 export type Quiz = { id: string; fileId: string; subjectId: string; title: string; questions: QuizQuestion[] };
 export type Session = {
   id: string;
@@ -76,7 +84,7 @@ export type Session = {
   hour?: number;
 };
 
-export type Col = "subjects" | "files" | "tasks" | "lectures" | "quizzes" | "sessions" | "cards" | "notes" | "attempts" | "expenses";
+export type Col = "subjects" | "files" | "tasks" | "lectures" | "quizzes" | "sessions" | "cards" | "notes" | "attempts" | "expenses" | "feynman";
 
 /** Live list of one of the signed-in student's collections. */
 export function useCol<T extends { id: string }>(name: Col, order = "createdAt"): { items: T[]; ready: boolean } {
