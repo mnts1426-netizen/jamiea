@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { collection, getDocs } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import { useI18n } from "@/components/Providers";
@@ -74,6 +75,9 @@ export default function DataPage() {
           </button>
         </div>
       ))}
+      <Link href="/account" className="link t-sm">
+        {x.data.accountLink}
+      </Link>
       <p className="t-xs text-mute">{x.data.privacy}</p>
     </div>
   );

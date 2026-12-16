@@ -48,6 +48,7 @@ export const NAV_GROUPS: NavGroup[] = [
 
 /** Personal settings sit at the bottom of the menu, above the owner's pages. */
 export const SETTINGS_GROUP: NavGroup = { key: "settings", items: [
+    { key: "account", href: "/account", icon: "user" },
     { key: "appearance", href: "/appearance", icon: "settings" },
     { key: "data", href: "/data", icon: "inbox" },
   ],

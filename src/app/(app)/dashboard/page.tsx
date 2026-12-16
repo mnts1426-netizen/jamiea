@@ -7,6 +7,7 @@ import { Pomodoro } from "@/components/Pomodoro";
 import { Icon, type IconName } from "@/components/Icon";
 import { CategoryChip } from "@/components/CategoryChip";
 import { Onboarding } from "@/components/Onboarding";
+import { GettingStarted } from "@/components/GettingStarted";
 import { dayKey, todayKey, updateItem, useCol, type FileItem, type Lecture, type Session, type Subject, type Task } from "@/lib/data";
 import { progress } from "@/lib/points";
 import { useAiQuota } from "@/lib/quota";
@@ -94,6 +95,8 @@ export default function Dashboard() {
           <span className={`badge ${p.streak > 0 ? "badge-warning" : "badge-neutral"}`}><Icon name="flame" size={14} />{p.streak > 0 ? fmt(H.streak, { n: p.streak }) : H.noStreak}</span>
         </Link>
       </div>
+
+      <GettingStarted />
 
       <section className="grid grid-cols-1 items-start gap-5 md:grid-cols-2 xl:grid-cols-4">
         <div className="card flex min-h-56 flex-col gap-4 !border-0 !bg-primary p-6 text-on-primary md:col-span-2">

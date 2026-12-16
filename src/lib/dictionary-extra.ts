@@ -35,6 +35,7 @@ const ar = {
     progressPoints: "النقاط",
     groups: "مجموعات المذاكرة",
     library: "مكتبة المقررات",
+    account: "حسابي",
     appearance: "مظهري",
     writing: "أدوات الكتابة",
     budget: "ميزانيتي",
@@ -423,6 +424,7 @@ const ar = {
     newTermCta: "ابدأ فصلًا جديدًا",
     newTermConfirm: "نصفّر سجل الغياب لكل المواد؟",
     newTermDone: "تم تصفير الغياب. حدّث تواريخ الفصل من صفحة الجدول.",
+    accountLink: "لحذف حسابك أو رمز الاسترجاع، افتح صفحة حسابي.",
     privacy: "ملفاتك وبياناتك خاصة بحسابك، وما يشوفها غيرك إلا اللي تشاركه بنفسك في المجموعات أو المكتبة.",
   },
   groups: {
@@ -486,6 +488,7 @@ const en: ExtraDict = {
     progressPoints: "Points",
     groups: "Study groups",
     library: "Course library",
+    account: "My account",
     appearance: "Appearance",
     writing: "Writing tools",
     budget: "My budget",
@@ -868,6 +871,7 @@ const en: ExtraDict = {
     newTermCta: "Start a new term",
     newTermConfirm: "Reset the absence record for every subject?",
     newTermDone: "Absences reset. Update the term dates on the Schedule page.",
+    accountLink: "To delete your account or get a recovery code, open My account.",
     privacy: "Your files and data belong to your account; nobody sees them unless you share them in a group or the library.",
   },
   groups: {
