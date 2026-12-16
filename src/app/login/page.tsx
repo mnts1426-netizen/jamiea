@@ -22,6 +22,11 @@ export default function Login() {
   const { user } = useAuth();
   const router = useRouter();
   const [mode, setMode] = useState<"in" | "up">("up");
+  // The landing page's "sign in" link opens this page on the sign-in form.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (new URLSearchParams(window.location.search).get("mode") === "signin") setMode("in");
+  }, []);
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
