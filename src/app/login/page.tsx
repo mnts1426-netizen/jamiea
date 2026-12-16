@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { FirebaseError } from "firebase/app";
 import {
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
@@ -11,17 +12,18 @@ import {
   updateProfile,
 } from "firebase/auth";
 import { allowedEmailDomain, auth, firebaseConfigured } from "@/lib/firebase";
-import { useAuth, useI18n, useTheme } from "@/components/Providers";
+import { loginToEmail, normalizeUsername, OPEN_TESTING, USERNAME_DOMAIN, USERNAME_PATTERN } from "@/lib/access";
+import { useAuth, useI18n } from "@/components/Providers";
 import { Icon } from "@/components/Icon";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 export default function Login() {
   const { t, locale, setLocale } = useI18n();
-  const { theme, toggle } = useTheme();
   const { user } = useAuth();
   const router = useRouter();
-  const [mode, setMode] = useState<"in" | "up">("in");
+  const [mode, setMode] = useState<"in" | "up">("up");
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -30,21 +32,34 @@ export default function Login() {
     if (user) router.replace("/dashboard");
   }, [user, router]);
 
-  const domainOk = (e: string) => !allowedEmailDomain || e.toLowerCase().endsWith(`@${allowedEmailDomain}`);
+  const errorText = (e: unknown) => {
+    const code = e instanceof FirebaseError ? e.code : "";
+    if (code === "auth/email-already-in-use") return t.usernameTaken;
+    if (code === "auth/weak-password") return t.weakPassword;
+    if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found" || code === "auth/invalid-email")
+      return t.wrongLogin;
+    return t.authError;
+  };
 
   const submit = async () => {
     setError("");
-    if (mode === "up" && !domainOk(email)) return setError(t.emailDomainError);
+    if (mode === "up") {
+      if (!name.trim()) return setError(t.nameRequired);
+      if (!USERNAME_PATTERN.test(normalizeUsername(username))) return setError(t.usernameInvalid);
+      if (password.length < 6) return setError(t.weakPassword);
+    }
     setBusy(true);
     try {
       if (mode === "up") {
-        const cred = await createUserWithEmailAndPassword(auth(), email.trim(), password);
-        if (name.trim()) await updateProfile(cred.user, { displayName: name.trim() });
+        // The profile is created as soon as the account exists; it reads the name from here.
+        sessionStorage.setItem("signupName", name.trim());
+        const cred = await createUserWithEmailAndPassword(auth(), `${normalizeUsername(username)}@${USERNAME_DOMAIN}`, password);
+        await updateProfile(cred.user, { displayName: name.trim() });
       } else {
-        await signInWithEmailAndPassword(auth(), email.trim(), password);
+        await signInWithEmailAndPassword(auth(), loginToEmail(username), password);
       }
-    } catch {
-      setError(t.authError);
+    } catch (e) {
+      setError(errorText(e));
     } finally {
       setBusy(false);
     }
@@ -54,7 +69,8 @@ export default function Login() {
     setError("");
     try {
       const cred = await signInWithPopup(auth(), new GoogleAuthProvider());
-      if (!domainOk(cred.user.email ?? "")) {
+      const domainOk = OPEN_TESTING || !allowedEmailDomain || (cred.user.email ?? "").toLowerCase().endsWith(`@${allowedEmailDomain}`);
+      if (!domainOk) {
         await signOut(auth());
         setError(t.emailDomainError);
       }
@@ -63,66 +79,79 @@ export default function Login() {
     }
   };
 
+  const switchMode = () => {
+    setMode(mode === "in" ? "up" : "in");
+    setError("");
+  };
+
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
-      <section className="relative hidden flex-col justify-between overflow-hidden bg-acc p-12 text-acc-ink lg:flex">
+      <section className="relative hidden flex-col justify-between overflow-hidden bg-primary p-12 text-on-primary lg:flex">
         <div className="flex items-center gap-3">
-          <div className="flex size-11 items-center justify-center rounded-xl bg-white/15 text-lg font-bold">م</div>
+          <div className="grid size-11 place-items-center rounded-[var(--radius-md)] bg-white/15">
+            <Icon name="book" />
+          </div>
           <div className="flex flex-col">
             <strong>{t.appName}</strong>
-            <span className="text-sm opacity-80">{t.university}</span>
+            <span className="t-sm opacity-85">{t.university}</span>
           </div>
         </div>
         <div className="flex max-w-lg flex-col gap-4">
-          <h1 className="text-5xl font-bold leading-tight">{t.welcomeTitle}</h1>
-          <p className="text-lg opacity-85">{t.welcomeSub}</p>
+          <h1 className="t-display">{t.welcomeTitle}</h1>
+          <p className="t-lg opacity-90">{t.welcomeSub}</p>
         </div>
-        <div className="grid grid-cols-3 gap-3 text-sm">
+        <div className="grid grid-cols-3 gap-3 t-sm">
           {t.features.map((x) => (
-            <div key={x} className="rounded-2xl bg-white/12 p-4 font-semibold">{x}</div>
+            <div key={x} className="rounded-[var(--radius-lg)] bg-white/12 p-4 font-semibold">{x}</div>
           ))}
         </div>
       </section>
 
-      <section className="flex flex-col p-6">
+      <section className="flex flex-col p-4 sm:p-6">
         <div className="flex justify-end gap-2">
-          <button className="btn btn-ghost !px-3" onClick={() => setLocale(locale === "ar" ? "en" : "ar")}>
+          <button className="btn btn-ghost" onClick={() => setLocale(locale === "ar" ? "en" : "ar")}>
             <Icon name="globe" size={18} /> {t.language}
           </button>
-          <button className="btn btn-ghost !px-3" onClick={toggle} aria-label={t.toggleTheme}>
-            <Icon name={theme === "dark" ? "sun" : "moon"} size={18} />
-          </button>
+          <ThemeToggle />
         </div>
-        <div className="m-auto flex w-full max-w-sm flex-col gap-5">
-          <h2 className="text-3xl font-bold">{mode === "in" ? t.signIn : t.signUp}</h2>
-          {!firebaseConfigured && <p className="rounded-xl bg-warm-soft p-3 text-sm text-warm">{t.notConfigured}</p>}
-          <button className="btn btn-ghost w-full" onClick={google} disabled={!firebaseConfigured}>
-            {t.withGoogle}
-          </button>
-          <div className="flex items-center gap-3 text-xs text-mute">
-            <span className="h-px flex-1 bg-line" />
-            {t.or}
-            <span className="h-px flex-1 bg-line" />
+        <div className="m-auto flex w-full max-w-sm flex-col gap-6 py-8">
+          <div>
+            <h2 className="t-h1">{mode === "in" ? t.signIn : t.signUp}</h2>
+            <p className="t-md t-muted mt-1">{mode === "in" ? t.signInSub : t.signUpSub}</p>
           </div>
+          {!firebaseConfigured && (
+            <div className="alert alert-warning"><Icon name="alert" />{t.notConfigured}</div>
+          )}
           <form
-            className="flex flex-col gap-3"
+            className="flex flex-col gap-4"
+            noValidate
             onSubmit={(e) => {
               e.preventDefault();
               void submit();
             }}
           >
             {mode === "up" && (
-              <label className="flex flex-col gap-1.5 text-sm font-medium">
-                {t.fullName}
-                <input className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
+              <label className="field">
+                <span className="field-label">{t.fullName}</span>
+                <input className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required />
               </label>
             )}
-            <label className="flex flex-col gap-1.5 text-sm font-medium">
-              {t.email}
-              <input className="input" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
+            <label className="field">
+              <span className="field-label">{t.username}</span>
+              <input
+                className="input"
+                dir="ltr"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                required
+              />
+              <span className="field-hint">{mode === "up" ? t.usernameHint : t.loginHint}</span>
             </label>
-            <label className="flex flex-col gap-1.5 text-sm font-medium">
-              {t.password}
+            <label className="field">
+              <span className="field-label">{t.password}</span>
               <input
                 className="input"
                 type="password"
@@ -130,17 +159,28 @@ export default function Login() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete={mode === "in" ? "current-password" : "new-password"}
-                minLength={6}
                 required
               />
+              {mode === "up" && <span className="field-hint">{t.passwordHint}</span>}
             </label>
-            {error && <p className="text-sm text-bad">{error}</p>}
-            <button className="btn btn-primary mt-2 w-full" disabled={busy || !firebaseConfigured}>
+            {error && (
+              <div className="alert alert-error" role="alert"><Icon name="error" />{error}</div>
+            )}
+            <button className="btn btn-primary btn-lg mt-1 w-full" disabled={busy || !firebaseConfigured}>
+              {busy && <span className="spinner" />}
               {mode === "in" ? t.signIn : t.signUp}
             </button>
           </form>
-          <button className="text-sm font-semibold text-acc" onClick={() => setMode(mode === "in" ? "up" : "in")}>
+          <button className="btn btn-text w-full" onClick={switchMode}>
             {mode === "in" ? t.noAccount : t.haveAccount}
+          </button>
+          <div className="flex items-center gap-3 t-xs t-muted">
+            <span className="h-px flex-1 bg-border" />
+            {t.or}
+            <span className="h-px flex-1 bg-border" />
+          </div>
+          <button className="btn btn-ghost w-full" onClick={google} disabled={!firebaseConfigured}>
+            {t.withGoogle}
           </button>
         </div>
       </section>

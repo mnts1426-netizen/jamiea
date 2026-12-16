@@ -5,6 +5,7 @@ import { onAuthStateChanged, type User } from "firebase/auth";
 import { doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
 import { auth, db, firebaseConfigured } from "@/lib/firebase";
 import { dictionaries, type Dict, type Locale } from "@/lib/dictionary";
+import { emailToUsername, OPEN_TESTING } from "@/lib/access";
 
 /* ---------- language ---------- */
 type I18n = { locale: Locale; t: Dict; setLocale: (l: Locale) => void; fmt: (s: string, v: Record<string, string | number>) => string };
@@ -21,6 +22,7 @@ const ThemeCtx = createContext<ThemeState | null>(null);
 export type Profile = {
   email: string;
   name: string;
+  username?: string;
   status: "pending" | "approved" | "suspended";
   role: "student" | "admin";
   plan: "free" | "basic" | "premium";
@@ -74,19 +76,25 @@ export function Providers({ children }: { children: ReactNode }) {
         return;
       }
       const ref = doc(db(), "users", user.uid);
-      unsubProfile = onSnapshot(ref, (snap) => {
+      // Metadata changes too, so we hear when a new profile has reached the server: the data
+      // rules read it, and the app's other listeners would be refused before it is there.
+      unsubProfile = onSnapshot(ref, { includeMetadataChanges: true }, (snap) => {
         if (!snap.exists()) {
-          // First sign-in: create the profile as pending; the owner activates it.
+          // First sign-in: create the profile. In the testing period it is active straight away;
+          // otherwise it waits for the owner to activate it.
+          const username = emailToUsername(user.email);
           void setDoc(ref, {
-            email: user.email ?? "",
-            name: user.displayName ?? "",
-            status: "pending",
+            email: username ? "" : (user.email ?? ""),
+            username,
+            name: user.displayName || sessionStorage.getItem("signupName") || username,
+            status: OPEN_TESTING ? "approved" : "pending",
             role: "student",
             plan: "free",
             createdAt: serverTimestamp(),
           });
           return;
         }
+        if (snap.metadata.hasPendingWrites) return;
         setState({ user, profile: snap.data() as Profile, loading: false });
       });
     });

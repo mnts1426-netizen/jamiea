@@ -86,6 +86,31 @@
   }
 }
 
+/* Subject colours: one per subject, so a student can tell their subjects apart at a glance
+   (schedule, files, tasks). --subj-X fills dots and bars, --subj-X-bg is a tint behind
+   --subj-X-ink text. Every ink reaches 4.5:1 on its tint and on the card, in both modes. */
+:root,
+[data-theme="light"] {
+  --subj-blue: #2a55f4; --subj-blue-bg: #e2e8fd; --subj-blue-ink: #2a55f4;
+  --subj-violet: #6d3df5; --subj-violet-bg: #e9e2fd; --subj-violet-ink: #6d3df5;
+  --subj-mint: #107f59; --subj-mint-bg: #e4fcf4; --subj-mint-ink: #107f59;
+  --subj-orange: #a55409; --subj-orange-bg: #fdefe2; --subj-orange-ink: #a55409;
+  --subj-coral: #cb0b1b; --subj-coral-bg: #fde2e4; --subj-coral-ink: #cb0b1b;
+  --subj-pink: #c70a65; --subj-pink-bg: #fde2ef; --subj-pink-ink: #c70a65;
+  --subj-teal: #077e78; --subj-teal-bg: #e2fdfc; --subj-teal-ink: #077e78;
+  --subj-yellow: #8d6807; --subj-yellow-bg: #fdf6e2; --subj-yellow-ink: #8d6807;
+}
+[data-theme="dark"] {
+  --subj-blue: #6483f7; --subj-blue-bg: #18203f; --subj-blue-ink: #6483f7;
+  --subj-violet: #9572f8; --subj-violet-bg: #22183f; --subj-violet-ink: #9572f8;
+  --subj-mint: #22e3a2; --subj-mint-bg: #183f32; --subj-mint-ink: #1de2a0;
+  --subj-orange: #ff8a1c; --subj-orange-bg: #3f2b18; --subj-orange-ink: #f27c0d;
+  --subj-coral: #ff4f5e; --subj-coral-bg: #3f181b; --subj-coral-ink: #f6515f;
+  --subj-pink: #ff3d9a; --subj-pink-bg: #3f182b; --subj-pink-ink: #f64c9d;
+  --subj-teal: #00c2b8; --subj-teal-bg: #183f3d; --subj-teal-ink: #0df2e6;
+  --subj-yellow: #ffc93c; --subj-yellow-bg: #3f3418; --subj-yellow-ink: #f2b30d;
+}
+
 /* Older names used by the current screens, pointed at the new tokens
    so they pick up the approved colours. Remove once every screen is redesigned. */
 :root,
@@ -253,6 +278,17 @@ select.input { appearance: none; padding-inline-end: 36px;
 .badge-error { background: var(--error-bg); color: var(--error); }
 .badge-warning { background: var(--warning-bg); color: var(--warning); }
 .badge-info { background: var(--info-bg); color: var(--info); }
+.subj { --c: var(--subj-blue); --c-bg: var(--subj-blue-bg); --c-ink: var(--subj-blue-ink); }
+.subj-blue { --c: var(--subj-blue); --c-bg: var(--subj-blue-bg); --c-ink: var(--subj-blue-ink); }
+.subj-violet { --c: var(--subj-violet); --c-bg: var(--subj-violet-bg); --c-ink: var(--subj-violet-ink); }
+.subj-mint { --c: var(--subj-mint); --c-bg: var(--subj-mint-bg); --c-ink: var(--subj-mint-ink); }
+.subj-orange { --c: var(--subj-orange); --c-bg: var(--subj-orange-bg); --c-ink: var(--subj-orange-ink); }
+.subj-coral { --c: var(--subj-coral); --c-bg: var(--subj-coral-bg); --c-ink: var(--subj-coral-ink); }
+.subj-pink { --c: var(--subj-pink); --c-bg: var(--subj-pink-bg); --c-ink: var(--subj-pink-ink); }
+.subj-teal { --c: var(--subj-teal); --c-bg: var(--subj-teal-bg); --c-ink: var(--subj-teal-ink); }
+.subj-yellow { --c: var(--subj-yellow); --c-bg: var(--subj-yellow-bg); --c-ink: var(--subj-yellow-ink); }
+.subj-chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: var(--radius-full); background: var(--c-bg); color: var(--c-ink); font-size: var(--fs-xs); line-height: var(--lh-xs); font-weight: 600; }
+.subj-chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
 
 /* ---------- alerts ---------- */
 .alert { display: flex; gap: var(--space-3); padding: 14px 16px; border-radius: var(--radius-md); font-size: var(--fs-sm); line-height: var(--lh-sm); color: var(--text); border: 1px solid transparent; }

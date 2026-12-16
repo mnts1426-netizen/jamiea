@@ -28,6 +28,17 @@ const STATUS: { key: "success" | "error" | "warning" | "info"; name: string; ico
   { key: "info", name: "معلومة", icon: "info", light: "#1C64C8", dark: "#6CB6FF" },
 ];
 
+const SUBJECTS: { key: string; name: string }[] = [
+  { key: "blue", name: "برمجة 1" },
+  { key: "violet", name: "رياضيات منفصلة" },
+  { key: "mint", name: "أحياء" },
+  { key: "orange", name: "مبادئ الإحصاء" },
+  { key: "coral", name: "كيمياء عامة" },
+  { key: "pink", name: "لغة إنجليزية" },
+  { key: "teal", name: "فيزياء" },
+  { key: "yellow", name: "ثقافة إسلامية" },
+];
+
 const TYPE = [
   { cls: "t-display", name: "عنوان رئيسي كبير", size: "40 / 52" },
   { cls: "t-h1", name: "عنوان الصفحة", size: "32 / 44" },
@@ -89,6 +100,27 @@ export default function DesignSystemPage() {
             {STATUS.map((s) => (
               <Swatch key={s.key} bg={`var(--${s.key})`} name={s.name} token={`--${s.key}`} hex={theme === "dark" ? s.dark : s.light} />
             ))}
+          </div>
+        </Section>
+
+        <Section title="ألوان المواد" note="كل مادة تاخذ لون من ثمانية، عشان يميّزها الطالب بسرعة في الجدول والملفات والمهام. مأخوذة من لمسات معجم الألوان، ومعدّلة عشان النص يقرأ بوضوح بالوضعين.">
+          <div className="card flex flex-col gap-5 p-5">
+            <div className="flex flex-wrap gap-2">
+              {SUBJECTS.map((s) => (
+                <span key={s.key} className={`subj-chip subj-${s.key}`}>{s.name}</span>
+              ))}
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {SUBJECTS.slice(0, 4).map((s, i) => (
+                <div key={s.key} className={`subj-${s.key} flex items-center gap-3 rounded-[var(--radius-md)] border border-border p-3`}>
+                  <span className="h-10 w-1.5 rounded-full" style={{ background: "var(--c)" }} />
+                  <div className="flex-1">
+                    <div className="t-sm font-semibold">{s.name}</div>
+                    <div className="t-xs t-muted">{["8:00 ص · قاعة 12", "10:00 ص · معمل 3", "1:00 م · قاعة 5", "3:00 م · أونلاين"][i]}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </Section>
 
