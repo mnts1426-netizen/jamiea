@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
 import { BRAND } from "@/lib/brand";
+import { APPEARANCE_SCRIPT } from "@/lib/appearance-script";
+import { AppearanceProvider } from "@/components/Appearance";
 
 export const metadata: Metadata = {
   title: BRAND.name,
@@ -16,6 +18,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         {/* Sets light/dark before the first paint: the saved choice, else the device setting. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        {/* The student's own look from "مظهري": colour, font, size, corners and effects. */}
+        <script dangerouslySetInnerHTML={{ __html: APPEARANCE_SCRIPT }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link
@@ -24,7 +28,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
       </head>
       <body className="min-h-screen antialiased">
-        <Providers>{children}</Providers>
+        <Providers>
+          <AppearanceProvider>{children}</AppearanceProvider>
+        </Providers>
       </body>
     </html>
   );
