@@ -6,6 +6,7 @@ import { useCol, type Lecture, type Subject, type Task } from "@/lib/data";
 import { dayKey, termSettings, termWeek, type Card } from "@/lib/study";
 import { useX } from "@/lib/dictionary-extra";
 import { Icon } from "@/components/Icon";
+import { getPref } from "@/lib/prefs";
 
 /* Reminders while the site is open: a lecture about to start, what is due today, and cards to review.
    They show as a phone/computer notification when the student allowed it, and always as a note on the page.
@@ -30,7 +31,7 @@ export function Reminders() {
   const [toast, setToast] = useState<{ text: string; href: string } | null>(null);
 
   useEffect(() => {
-    if (localStorage.getItem("remindersOff") === "1") return;
+    if (getPref("remindersOff", false)) return;
     const seen = new Set<string>(JSON.parse(localStorage.getItem("reminded") ?? "[]") as string[]);
     const notify = (key: string, text: string, href: string) => {
       if (seen.has(key)) return;

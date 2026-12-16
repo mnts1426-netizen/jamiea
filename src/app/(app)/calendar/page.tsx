@@ -8,6 +8,7 @@ import { lecturesOn } from "@/components/Reminders";
 import { addItem, removeItem, useCol, type FileItem, type Lecture, type Subject, type Task } from "@/lib/data";
 import { addDays, dayKey, daysBetween, download, termSettings, toIcs } from "@/lib/study";
 import { useX } from "@/lib/dictionary-extra";
+import { usePref } from "@/lib/prefs";
 
 export default function CalendarPage() {
   const { t, locale } = useI18n();
@@ -216,11 +217,10 @@ function StudyPlan({ tasks, files, subjects }: { tasks: Task[]; files: FileItem[
 function Sync({ tasks, lectures, subjects }: { tasks: Task[]; lectures: Lecture[]; subjects: Subject[] }) {
   const x = useX();
   const [perm, setPerm] = useState("default");
-  const [off, setOff] = useState(false);
+  const [off, setOff] = usePref("remindersOff", false);
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect */
     setPerm("Notification" in window ? Notification.permission : "unsupported");
-    setOff(localStorage.getItem("remindersOff") === "1");
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
@@ -260,10 +260,7 @@ function Sync({ tasks, lectures, subjects }: { tasks: Task[]; lectures: Lecture[
             <input
               type="checkbox"
               checked={!off}
-              onChange={(e) => {
-                setOff(!e.target.checked);
-                localStorage.setItem("remindersOff", e.target.checked ? "0" : "1");
-              }}
+              onChange={(e) => setOff(!e.target.checked)}
             />
             {x.sync.inApp}
           </label>

@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useI18n } from "@/components/Providers";
 import { Icon, type IconName } from "@/components/Icon";
 import { Bar, Empty, PageHeader, Section, Stat } from "@/components/ui";
 import { addItem, removeItem, useCol } from "@/lib/data";
 import { dayKey, daysBetween } from "@/lib/study";
 import { useX } from "@/lib/dictionary-extra";
+import { usePref } from "@/lib/prefs";
 
 type Cat = "food" | "transport" | "books" | "housing" | "fun" | "other";
 type Expense = { id: string; amount: number; cat: Cat; note: string; day: string };
@@ -31,21 +32,10 @@ export default function BudgetPage() {
   const x = useX();
   const { t } = useI18n();
   const expenses = useCol<Expense>("expenses").items;
-  const [cfg, setCfg] = useState({ monthly: 1000, payDay: 27 });
+  const [cfg, saveCfg] = usePref("budget", { monthly: 1000, payDay: 27 });
   const [form, setForm] = useState({ amount: "", cat: "food" as Cat, note: "" });
   const today = dayKey();
 
-  useEffect(() => {
-    try {
-      const c = JSON.parse(localStorage.getItem("budget") ?? "null");
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (c) setCfg(c);
-    } catch {}
-  }, []);
-  const saveCfg = (c: typeof cfg) => {
-    setCfg(c);
-    localStorage.setItem("budget", JSON.stringify(c));
-  };
 
   // The budget period runs from the last pay day to the next one.
   const next = nextPay(cfg.payDay);

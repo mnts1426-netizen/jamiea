@@ -8,6 +8,7 @@ import { auth, firebaseConfigured } from "@/lib/firebase";
 import { useAuth, useI18n, useTheme } from "@/components/Providers";
 import { Icon } from "@/components/Icon";
 import { Reminders } from "@/components/Reminders";
+import { PrefsSync } from "@/lib/prefs";
 import { useX } from "@/lib/dictionary-extra";
 import { NAV_GROUPS, OWNER_GROUP, PHONE_BAR, SETTINGS_GROUP, visible, type NavItem } from "@/lib/nav";
 import { AssistantPanel } from "@/components/AssistantPanel";
@@ -154,6 +155,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <AssistantPanel open={assistantOpen} onClose={() => setAssistantOpen(false)} />
 
       <Reminders />
+      <PrefsSync />
 
       {/* Phone navigation: four main pages, and "More" for the full grouped menu. */}
       <nav className="fixed inset-x-3 bottom-4 z-30 flex h-16 items-center justify-around rounded-2xl border border-line bg-card shadow-lg md:hidden" aria-label={x.menu}>

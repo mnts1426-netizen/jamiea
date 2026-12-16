@@ -1,5 +1,7 @@
 /* Study helpers that run in the browser: spaced repetition, GPA, attendance, calendar export. */
 
+import { getPref, savePref } from "@/lib/prefs";
+
 export type Card = {
   id: string;
   subjectId: string;
@@ -159,18 +161,16 @@ export function download(name: string, text: string, type = "text/calendar") {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** Term settings kept on this device: when the term started and ends. */
+/** Term settings, saved to the account: when the term started and ends. */
 export const termSettings = {
   get(): { start: string; end: string } {
-    try {
-      const v = JSON.parse(localStorage.getItem("term") ?? "null");
-      if (v?.start && v?.end) return v;
-    } catch {}
+    const v = getPref<{ start: string; end: string } | null>("term", null);
+    if (v?.start && v?.end) return v;
     const today = dayKey();
     return { start: today, end: addDays(today, 7 * 16) };
   },
   set(v: { start: string; end: string }) {
-    localStorage.setItem("term", JSON.stringify(v));
+    savePref("term", v);
   },
 };
 

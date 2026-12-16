@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useI18n } from "@/components/Providers";
 import { Icon, type IconName } from "@/components/Icon";
 import { Bar, PageHeader, Section, Stat } from "@/components/ui";
@@ -8,6 +7,7 @@ import { useCol, type FileItem, type Session, type Subject, type Task } from "@/
 import { addDays, dayKey, type Attempt, type Card, type Note } from "@/lib/study";
 import { useActivity } from "@/lib/activity";
 import { useX } from "@/lib/dictionary-extra";
+import { usePref } from "@/lib/prefs";
 
 export default function StatsPage() {
   const x = useX();
@@ -21,19 +21,7 @@ export default function StatsPage() {
   const tasks = useCol<Task>("tasks").items;
   const activity = useActivity(60);
   const today = dayKey();
-  const [goals, setGoals] = useState({ minutes: 60, cards: 20 });
-
-  useEffect(() => {
-    try {
-      const g = JSON.parse(localStorage.getItem("goals") ?? "null");
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (g) setGoals(g);
-    } catch {}
-  }, []);
-  const saveGoals = (g: typeof goals) => {
-    setGoals(g);
-    localStorage.setItem("goals", JSON.stringify(g));
-  };
+  const [goals, saveGoals] = usePref("goals", { minutes: 60, cards: 20 });
 
   const week = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
   const minutesOn = (d: string) => sessions.filter((s) => s.day === d).reduce((n, s) => n + s.minutes, 0);

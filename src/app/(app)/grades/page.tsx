@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useI18n } from "@/components/Providers";
 import { Icon } from "@/components/Icon";
 import { Bar, Empty, PageHeader, Stat, Tabs } from "@/components/ui";
 import { updateItem, useCol, type GradeItem, type Subject } from "@/lib/data";
 import { DEFAULT_DEPRIVATION, dayKey, defaultTable, gpa, gradeProgress, letterOf, minPercentOf, neededFor, type GradeRow, type Scale } from "@/lib/study";
 import { useX } from "@/lib/dictionary-extra";
+import { usePref } from "@/lib/prefs";
 
 const DEFAULT_ITEMS = (x: ReturnType<typeof useX>): GradeItem[] => [
   { name: x.grades.mid, weight: 30, max: 30 },
@@ -18,45 +19,14 @@ export default function GradesPage() {
   const x = useX();
   const subjects = useCol<Subject>("subjects").items;
   const [tab, setTab] = useState<"gpa" | "attendance">("gpa");
-  const [scale, setScale] = useState<Scale>(5);
-  const [prev, setPrev] = useState({ gpa: 0, hours: 0 });
-  const [table, setTable] = useState<GradeRow[]>(defaultTable(5));
-  const [limit, setLimit] = useState(DEFAULT_DEPRIVATION);
+  const [scale, setScale] = usePref<Scale>("gpaScale", 5);
+  const [prev, savePrev] = usePref("gpaPrev", { gpa: 0, hours: 0 });
+  const [table4, setTable4] = usePref<GradeRow[] | null>("gradeTable4", null);
+  const [table5, setTable5] = usePref<GradeRow[] | null>("gradeTable5", null);
+  const [limit, setLimit] = usePref("absenceLimit", DEFAULT_DEPRIVATION);
   const [editTable, setEditTable] = useState(false);
-
-  useEffect(() => {
-    /* eslint-disable react-hooks/set-state-in-effect */
-    const sc: Scale = localStorage.getItem("gpaScale") === "4" ? 4 : 5;
-    setScale(sc);
-    try {
-      const p = JSON.parse(localStorage.getItem("gpaPrev") ?? "null");
-      if (p) setPrev(p);
-      const tb = JSON.parse(localStorage.getItem(`gradeTable${sc}`) ?? "null");
-      setTable(Array.isArray(tb) && tb.length ? tb : defaultTable(sc));
-    } catch {}
-    const lim = Number(localStorage.getItem("absenceLimit"));
-    if (lim > 0 && lim < 1) setLimit(lim);
-    /* eslint-enable react-hooks/set-state-in-effect */
-  }, []);
-  const savePrev = (p: typeof prev) => {
-    setPrev(p);
-    localStorage.setItem("gpaPrev", JSON.stringify(p));
-  };
-
-  const saveTable = (tb: GradeRow[], sc = scale) => {
-    setTable(tb);
-    localStorage.setItem(`gradeTable${sc}`, JSON.stringify(tb));
-  };
-  const switchScale = (sc: Scale) => {
-    setScale(sc);
-    localStorage.setItem("gpaScale", String(sc));
-    try {
-      const tb = JSON.parse(localStorage.getItem(`gradeTable${sc}`) ?? "null");
-      setTable(Array.isArray(tb) && tb.length ? tb : defaultTable(sc));
-    } catch {
-      setTable(defaultTable(sc));
-    }
-  };
+  const table = (scale === 4 ? table4 : table5) ?? defaultTable(scale);
+  const saveTable = (tb: GradeRow[]) => (scale === 4 ? setTable4 : setTable5)(tb);
 
   const courses = subjects
     .filter((s) => (s.credits ?? 0) > 0)
@@ -101,7 +71,7 @@ export default function GradesPage() {
               <button
                 key={sc}
                 className={`rounded-full px-3 py-1.5 ${scale === sc ? "bg-acc text-acc-ink" : "border border-line"}`}
-                onClick={() => switchScale(sc)}
+                onClick={() => setScale(sc)}
               >
                 {x.grades.outOf.replace("{n}", String(sc))}
               </button>
@@ -154,10 +124,7 @@ export default function GradesPage() {
               value={Math.round(limit * 100)}
               onChange={(e) => {
                 const v = Number(e.target.value) / 100;
-                if (v > 0 && v < 1) {
-                  setLimit(v);
-                  localStorage.setItem("absenceLimit", String(v));
-                }
+                if (v > 0 && v < 1) setLimit(v);
               }}
             />
             %

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useI18n } from "@/components/Providers";
 import { Icon } from "@/components/Icon";
 import { Markdown } from "@/components/Markdown";
@@ -8,6 +8,7 @@ import { Empty, PageHeader, Tabs } from "@/components/ui";
 import { callAI } from "@/lib/data";
 import { apa, mla, plain, type Source, type SourceKind } from "@/lib/cite";
 import { useX } from "@/lib/dictionary-extra";
+import { usePref } from "@/lib/prefs";
 
 type Tab = "cite" | "improve" | "outline";
 
@@ -40,19 +41,9 @@ function Citations() {
   const { t } = useI18n();
   const [style, setStyle] = useState<"apa" | "mla">("apa");
   const [src, setSrc] = useState<Source>(EMPTY);
-  const [list, setList] = useState<Source[]>([]);
+  const [list, save] = usePref<Source[]>("references", []);
   const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
-    try {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setList(JSON.parse(localStorage.getItem("references") ?? "[]"));
-    } catch {}
-  }, []);
-  const save = (l: Source[]) => {
-    setList(l);
-    localStorage.setItem("references", JSON.stringify(l));
-  };
   const fmt = style === "apa" ? apa : mla;
   const sorted = [...list].sort((a, b) => plain(fmt(a)).localeCompare(plain(fmt(b))));
   const field = (k: keyof Source, label: string, opts: { ltr?: boolean; type?: string; area?: boolean } = {}) => (
