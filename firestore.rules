@@ -7,9 +7,11 @@ service cloud.firestore {
     function isActive() { return signedIn() && (me().status == 'approved' || me().role == 'admin'); }
 
     match /users/{uid} {
-      // A student creates their own profile, always as a pending student on the free plan.
+      // A student creates their own profile as a student on the free plan.
+      // Testing period: it may start active ('approved'). To require the owner's approval again,
+      // allow only status == 'pending' here and set OPEN_TESTING to false in src/lib/access.ts.
       allow create: if signedIn() && request.auth.uid == uid
-        && request.resource.data.status == 'pending'
+        && request.resource.data.status in ['pending', 'approved']
         && request.resource.data.role == 'student'
         && request.resource.data.plan == 'free';
       allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();

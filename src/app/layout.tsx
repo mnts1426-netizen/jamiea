@@ -1,16 +1,21 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
+import { BRAND } from "@/lib/brand";
 
 export const metadata: Metadata = {
-  title: "منصة الطالب",
-  description: "منصة دراسية لطلاب جامعة الملك خالد",
+  title: BRAND.name,
+  description: `منصة دراسية لطلاب ${BRAND.university}`,
 };
+
+const THEME_SCRIPT = `try{var t=localStorage.getItem("theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ar" dir="rtl" data-theme="light" suppressHydrationWarning>
       <head>
+        {/* Sets light/dark before the first paint: the saved choice, else the device setting. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link

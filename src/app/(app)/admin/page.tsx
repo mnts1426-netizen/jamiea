@@ -46,7 +46,7 @@ export default function AdminPage() {
           <thead>
             <tr className="border-b border-line text-start text-mute">
               <th className="p-4 text-start font-medium">{t.fullName}</th>
-              <th className="p-4 text-start font-medium">{t.email}</th>
+              <th className="p-4 text-start font-medium">{t.username} / {t.email}</th>
               <th className="p-4 text-start font-medium">{t.plan}</th>
               <th className="p-4 text-start font-medium" />
             </tr>
@@ -56,7 +56,7 @@ export default function AdminPage() {
               <tr key={u.id} className="border-b border-line last:border-0">
                 <td className="p-4 font-medium">{u.name || "—"}</td>
                 <td className="p-4" dir="ltr">
-                  {u.email}
+                  {u.username || u.email}
                 </td>
                 <td className="p-4">
                   <select
