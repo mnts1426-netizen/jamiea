@@ -51,7 +51,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     );
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen overflow-x-clip">
       <aside
         className={`sticky top-0 hidden h-screen shrink-0 flex-col gap-5 border-e border-line bg-card px-3 py-6 md:flex ${
           collapsed ? "w-[76px] items-center" : "w-[264px]"
@@ -122,19 +122,19 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center gap-3 px-4 pt-5 md:px-8">
-          <label className="flex h-12 max-w-md flex-1 items-center gap-2 rounded-2xl border border-line bg-card px-4">
+          <label className="flex h-12 min-w-0 max-w-md flex-1 items-center gap-2 rounded-2xl border border-line bg-card px-4">
             <Icon name="search" size={18} className="text-mute" />
             <input
               aria-label={t.searchPlaceholder}
               placeholder={t.searchPlaceholder}
-              className="flex-1 bg-transparent text-sm outline-none"
+              className="min-w-0 flex-1 bg-transparent text-sm outline-none"
               onKeyDown={(e) => {
                 const q = e.currentTarget.value.trim();
                 if (e.key === "Enter" && q) router.push(`/search?q=${encodeURIComponent(q)}`);
               }}
             />
           </label>
-          <div className="ms-auto flex items-center gap-2">
+          <div className="ms-auto flex shrink-0 items-center gap-2">
             <button className="btn btn-ghost !px-3" onClick={() => setLocale(locale === "ar" ? "en" : "ar")} aria-label={t.language}>
               <Icon name="globe" size={18} />
               <span className="hidden sm:inline">{t.language}</span>

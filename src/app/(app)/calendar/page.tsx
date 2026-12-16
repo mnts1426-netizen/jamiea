@@ -55,9 +55,11 @@ export default function CalendarPage() {
               <Icon name="chevronLeft" size={18} className="ltr:rotate-180" />
             </button>
           </div>
-          <div className="grid grid-cols-7 gap-1 text-center t-xs text-mute">
+          <div className="grid grid-cols-7 gap-1 text-center text-[10px] text-mute sm:text-xs">
             {t.days.map((d) => (
-              <span key={d}>{d.slice(0, locale === "ar" ? 3 : 3)}</span>
+              <span key={d} className="truncate">
+                {locale === "ar" ? d : d.slice(0, 3)}
+              </span>
             ))}
           </div>
           <div className="grid grid-cols-7 gap-1">

@@ -65,7 +65,7 @@ export function Reminders() {
 
   if (!toast) return null;
   return (
-    <div role="status" className="fixed inset-x-3 top-4 z-50 mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-line bg-card p-4 shadow-lg">
+    <div role="status" className="fixed inset-x-3 top-4 z-50 mx-auto flex max-w-md md:inset-x-auto md:bottom-6 md:end-6 md:top-auto md:w-96 items-center gap-3 rounded-2xl border border-line bg-card p-4 shadow-lg">
       <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-acc-soft text-acc">
         <Icon name="bell" size={18} />
       </span>
