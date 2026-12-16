@@ -25,6 +25,8 @@ export function Recorder({ subjectId, onDone }: { subjectId: string; onDone: () 
   const stream = useRef<MediaStream | null>(null);
   const queue = useRef<Promise<void>>(Promise.resolve());
   const texts = useRef<string[]>([]);
+  // Phones stop the microphone when the screen locks, so keep the screen on while recording.
+  const wake = useRef<{ release: () => Promise<void> } | null>(null);
 
   useEffect(() => {
     if (state !== "rec") return;
@@ -73,6 +75,9 @@ export function Recorder({ subjectId, onDone }: { subjectId: string; onDone: () 
     } catch {
       return setError(x.rec.noMic);
     }
+    wake.current = await (navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> } }).wakeLock
+      ?.request("screen")
+      .catch(() => null) ?? null;
     texts.current = [];
     setParts([]);
     setSecs(0);
@@ -85,6 +90,8 @@ export function Recorder({ subjectId, onDone }: { subjectId: string; onDone: () 
     rec.current = null;
     r?.stop();
     stream.current?.getTracks().forEach((tr) => tr.stop());
+    void wake.current?.release().catch(() => undefined);
+    wake.current = null;
     setState("saving");
     await new Promise((res) => setTimeout(res, 300));
     await queue.current;
