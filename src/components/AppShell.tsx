@@ -1,5 +1,6 @@
 "use client";
 
+import { useAppearance } from "@/components/Appearance";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -21,6 +22,7 @@ const DEFAULT_ORDER: NavKey[] = ["home", "subjects", "schedule", "tasks"];
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { user, profile, loading } = useAuth();
+  const look = useAppearance();
   const { t, locale, setLocale } = useI18n();
   const { theme, toggle } = useTheme();
   const router = useRouter();
@@ -81,11 +83,17 @@ export function AppShell({ children }: { children: ReactNode }) {
         }`}
       >
         <div className="flex items-center gap-3 px-2">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-acc text-lg font-bold text-acc-ink">م</div>
+          {/* The student's own logo and university from "مظهري", else the platform's mark */}
+          {look.logo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={look.logo} alt="" className="size-10 shrink-0 rounded-xl object-contain" />
+          ) : (
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-acc text-lg font-bold text-acc-ink">م</div>
+          )}
           {!collapsed && (
-            <div className="flex flex-col">
-              <strong className="text-base">{t.appName}</strong>
-              <span className="text-xs text-mute">{t.tagline}</span>
+            <div className="flex min-w-0 flex-col">
+              <strong className="truncate text-base">{look.university || t.appName}</strong>
+              <span className="truncate text-xs text-mute">{look.college || t.tagline}</span>
             </div>
           )}
         </div>
