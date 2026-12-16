@@ -66,7 +66,12 @@ export async function readOwnFile(uid: string, fileId: string) {
   if (!path.startsWith(`users/${uid}/`)) throw new HttpError(403, "forbidden");
   const { downloadFile } = await import("./storage");
   const buf = await downloadFile(path);
-  return { meta, data: buf.toString("base64"), contentType: String(meta.contentType) };
+  const contentType = String(meta.contentType);
+  // Word and PowerPoint files are turned into their text, which the AI reads like any other material.
+  const { officeText } = await import("./office");
+  const text = await officeText(contentType, buf);
+  if (text !== null) return { meta, data: Buffer.from(text, "utf8").toString("base64"), contentType: "text/plain" };
+  return { meta, data: buf.toString("base64"), contentType };
 }
 
 export function errorResponse(e: unknown): Response {

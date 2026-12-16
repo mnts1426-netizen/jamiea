@@ -22,7 +22,7 @@ export async function spendQuota(uid: string, plan: string): Promise<void> {
   });
 }
 
-const SUPPORTED = ["application/pdf", "image/png", "image/jpeg", "image/webp"];
+const SUPPORTED = ["application/pdf", "image/png", "image/jpeg", "image/webp", "image/heic", "image/heif", "text/plain", "text/markdown"];
 
 /** The uploaded file as a part Gemini can read. */
 export function filePart(contentType: string, data: string): Part {

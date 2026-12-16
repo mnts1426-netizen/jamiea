@@ -8,6 +8,10 @@ export async function GET(req: Request) {
     return new Response("unauthorized", { status: 401 });
   }
   const { error } = await bucket().list("", { limit: 1 });
-  if (error) return new Response(error.message, { status: 502 });
+  if (error) {
+    // Shown in the hosting's logs, so a broken storage setting is easy to spot. The message never holds the key.
+    console.error("storage check failed:", error.name, error.message);
+    return new Response(error.message, { status: 502 });
+  }
   return Response.json({ ok: true, at: new Date().toISOString() });
 }

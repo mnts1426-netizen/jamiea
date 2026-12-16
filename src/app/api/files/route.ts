@@ -2,12 +2,11 @@ import { z } from "zod";
 import { adminDb, errorResponse, HttpError, requireStudent } from "@/lib/server/firebase-admin";
 import { bucket } from "@/lib/server/storage";
 
-const MAX = 20 * 1024 * 1024;
-const TYPES = ["application/pdf", "image/png", "image/jpeg", "image/webp"] as const;
+import { MAX_UPLOAD as MAX, UPLOAD_TYPES } from "@/lib/fileTypes";
 
 const Body = z.discriminatedUnion("action", [
   // Before uploading: a one-time link to put one file in the student's own folder.
-  z.object({ action: z.literal("upload"), name: z.string().min(1).max(200), contentType: z.enum(TYPES), size: z.number().int().positive() }),
+  z.object({ action: z.literal("upload"), name: z.string().min(1).max(200), contentType: z.enum(UPLOAD_TYPES), size: z.number().int().positive() }),
   // To open a file: a link that works for one hour.
   z.object({ action: z.literal("open"), fileId: z.string().min(1) }),
   z.object({ action: z.literal("delete"), fileId: z.string().min(1) }),
@@ -31,7 +30,10 @@ export async function POST(req: Request) {
       const safe = body.name.replace(/[^\p{L}\p{N}._-]+/gu, "_").slice(-120);
       const path = `users/${uid}/${Date.now()}-${safe}`;
       const { data, error } = await bucket().createSignedUploadUrl(path);
-      if (error || !data) throw new Error(error?.message ?? "no upload link");
+      if (error || !data) {
+        console.error("upload link failed:", error?.name, error?.message);
+        throw new HttpError(502, "storage unavailable");
+      }
       return Response.json({ path, token: data.token });
     }
 
