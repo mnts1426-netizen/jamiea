@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { collection, doc, onSnapshot, orderBy, query, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth, useI18n, type Profile } from "@/components/Providers";
+import { AdminInbox } from "@/components/AdminInbox";
 
 type Row = Profile & { id: string };
 
@@ -86,6 +87,7 @@ export default function AdminPage() {
           </tbody>
         </table>
       </div>
+      <AdminInbox />
     </div>
   );
 }

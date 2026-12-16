@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FirebaseError } from "firebase/app";
 import {
@@ -21,7 +22,8 @@ export default function Login() {
   const { t, locale, setLocale } = useI18n();
   const { user } = useAuth();
   const router = useRouter();
-  const [mode, setMode] = useState<"in" | "up">("up");
+  const [mode, setMode] = useState<"in" | "up" | "recover">("up");
+  const [notice, setNotice] = useState("");
   // The landing page's "sign in" link opens this page on the sign-in form.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -86,6 +88,7 @@ export default function Login() {
 
   const switchMode = () => {
     setMode(mode === "in" ? "up" : "in");
+    setNotice("");
     setError("");
   };
 
@@ -121,9 +124,17 @@ export default function Login() {
         </div>
         <div className="m-auto flex w-full max-w-sm flex-col gap-6 py-8">
           <div>
-            <h2 className="t-h1">{mode === "in" ? t.signIn : t.signUp}</h2>
-            <p className="t-md t-muted mt-1">{mode === "in" ? t.signInSub : t.signUpSub}</p>
+            <h2 className="t-h1">{mode === "recover" ? t.recov.title : mode === "in" ? t.signIn : t.signUp}</h2>
+            <p className="t-md t-muted mt-1">{mode === "recover" ? t.recov.sub : mode === "in" ? t.signInSub : t.signUpSub}</p>
           </div>
+          {notice && mode === "in" && <div className="alert alert-success" role="status"><Icon name="success" />{notice}</div>}
+          {mode === "recover" ? (
+            <RecoverForm
+              initialUser={username}
+              onDone={() => { setNotice(t.recov.ok); setPassword(""); setMode("in"); }}
+              onBack={() => setMode("in")}
+            />
+          ) : (<>
           {!firebaseConfigured && (
             <div className="alert alert-warning"><Icon name="alert" />{t.notConfigured}</div>
           )}
@@ -167,6 +178,9 @@ export default function Login() {
                 required
               />
               {mode === "up" && <span className="field-hint">{t.passwordHint}</span>}
+              {mode === "in" && (
+                <button type="button" className="link t-sm self-start" onClick={() => { setError(""); setMode("recover"); }}>{t.recov.forgot}</button>
+              )}
             </label>
             {error && (
               <div className="alert alert-error" role="alert"><Icon name="error" />{error}</div>
@@ -187,8 +201,68 @@ export default function Login() {
           <button className="btn btn-ghost w-full" onClick={google} disabled={!firebaseConfigured}>
             {t.withGoogle}
           </button>
+          {mode === "up" && (
+            <p className="t-xs t-muted text-center">
+              {t.recov.consent} <Link href="/terms" className="link">{t.land.terms}</Link> {t.recov.and} <Link href="/privacy" className="link">{t.land.privacy}</Link>
+            </p>
+          )}
+          </>)}
         </div>
       </section>
     </div>
+  );
+}
+
+/** Sets a new password with the recovery code the student saved in "My account". */
+function RecoverForm({ initialUser, onDone, onBack }: { initialUser: string; onDone: () => void; onBack: () => void }) {
+  const { t } = useI18n();
+  const R = t.recov;
+  const [user, setUser] = useState(initialUser);
+  const [code, setCode] = useState("");
+  const [pw, setPw] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const submit = async () => {
+    setError("");
+    if (pw.length < 6) return setError(t.weakPassword);
+    setBusy(true);
+    try {
+      const res = await fetch("/api/account/recover", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: user, code, password: pw }),
+      });
+      if (res.ok) return onDone();
+      setError(res.status === 429 ? R.tooMany : res.status === 400 ? R.wrong : t.authError);
+    } catch {
+      setError(t.authError);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form className="flex flex-col gap-4" noValidate onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+      <label className="field">
+        <span className="field-label">{t.username}</span>
+        <input className="input" dir="ltr" value={user} onChange={(e) => setUser(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} />
+      </label>
+      <label className="field">
+        <span className="field-label">{R.code}</span>
+        <input className="input tracking-wider" dir="ltr" value={code} onChange={(e) => setCode(e.target.value)} placeholder="XXXX-XXXX-XXXX-XXXX" autoCapitalize="characters" autoComplete="one-time-code" spellCheck={false} />
+        <span className="field-hint">{R.noCode}</span>
+      </label>
+      <label className="field">
+        <span className="field-label">{R.newPassword}</span>
+        <input className="input" type="password" dir="ltr" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" />
+        <span className="field-hint">{t.passwordHint}</span>
+      </label>
+      {error && <div className="alert alert-error" role="alert"><Icon name="error" />{error}</div>}
+      <button className="btn btn-primary btn-lg w-full" disabled={busy || !user.trim() || !code.trim() || !pw}>
+        {busy && <span className="spinner" />}{R.submit}
+      </button>
+      <button type="button" className="btn btn-text w-full" onClick={onBack}>{R.back}</button>
+    </form>
   );
 }
