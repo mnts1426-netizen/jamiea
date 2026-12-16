@@ -12,6 +12,7 @@ import { addItem, useCol, type Subject } from "@/lib/data";
 import { newCard, type Card, type Note } from "@/lib/study";
 import { addPost, deleteGroup, leaveGroup, removePost, useGroup, type Post } from "@/lib/groups";
 import { useX } from "@/lib/dictionary-extra";
+import { report } from "@/lib/reports";
 
 export default function GroupPage() {
   const { id } = useParams<{ id: string }>();
@@ -80,6 +81,19 @@ export default function GroupPage() {
             <div className="flex items-center gap-2">
               <span className="flex size-9 items-center justify-center rounded-full bg-acc-soft font-bold text-acc">{p.authorName.slice(0, 1) || "؟"}</span>
               <strong className="flex-1 text-sm">{p.authorName}</strong>
+              {p.authorUid !== user.uid && (
+                <button
+                  className="text-mute hover:text-warm"
+                  aria-label={x.reports.report}
+                  title={x.reports.report}
+                  onClick={async () => {
+                    const reason = prompt(x.reports.why);
+                    if (reason?.trim()) await report("post", `${id}/${p.id}`, reason.trim(), p.text.slice(0, 120) || p.title || "");
+                  }}
+                >
+                  <Icon name="alert" size={16} />
+                </button>
+              )}
               {(p.authorUid === user.uid || owner) && (
                 <button className="text-mute hover:text-bad" onClick={() => removePost(id, p.id)} aria-label={t.delete}>
                   <Icon name="trash" size={16} />

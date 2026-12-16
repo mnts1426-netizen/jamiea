@@ -37,6 +37,16 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Reports of shared content (library files, group posts): any active student may file one, only the owner reads them.
+    match /reports/{id} {
+      allow create: if isActive()
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.kind in ['library', 'post']
+        && request.resource.data.reason is string && request.resource.data.reason.size() <= 500;
+      allow read, delete: if isAdmin();
+      allow update: if false;
+    }
+
     // Study groups. Knowing a group's code (its id) is the invitation: any active student may read
     // that one group to join it; listing groups shows only the ones you are a member of.
     function isMember(gid) { return request.auth.uid in get(/databases/$(database)/documents/groups/$(gid)).data.members; }

@@ -53,7 +53,13 @@ export const SETTINGS_GROUP: NavGroup = { key: "settings", items: [
   ],
 };
 
-export const OWNER_GROUP: NavGroup = { key: "owner", items: [{ key: "admin", href: "/admin", icon: "shield" }] };
+export const OWNER_GROUP: NavGroup = {
+  key: "owner",
+  items: [
+    { key: "admin", href: "/admin", icon: "shield" },
+    { key: "reports", href: "/admin/reports", icon: "alert" },
+  ],
+};
 
 /** The four pages on the phone's bottom bar; everything else opens from "More". */
 export const PHONE_BAR = ["home", "subjects", "review", "tasks"];

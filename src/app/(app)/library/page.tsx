@@ -9,6 +9,7 @@ import { CategoryChip } from "@/components/CategoryChip";
 import { Empty, PageHeader } from "@/components/ui";
 import { callApi, type Category } from "@/lib/data";
 import { useX } from "@/lib/dictionary-extra";
+import { report } from "@/lib/reports";
 
 type Entry = { id: string; ownerUid: string; ownerName: string; name: string; course: string; courseName: string; category: Category; size: number; contentType: string };
 const normalize = (c: string) => c.toUpperCase().replace(/[\s_-]+/g, "");
@@ -20,6 +21,7 @@ export default function LibraryPage() {
   const [course, setCourse] = useState("");
   const [items, setItems] = useState<Entry[]>([]);
   const [error, setError] = useState("");
+  const [reported, setReported] = useState<string[]>([]);
 
   useEffect(() => {
     const code = normalize(course);
@@ -82,7 +84,21 @@ export default function LibraryPage() {
               </div>
               <div className="flex items-center gap-2">
                 <CategoryChip category={e.category} />
-                <button className="btn btn-soft btn-sm ms-auto" onClick={() => open(e)}>
+                {e.ownerUid !== user?.uid && (
+                  <button
+                    className="btn btn-text btn-sm ms-auto"
+                    disabled={reported.includes(e.id)}
+                    onClick={async () => {
+                      const reason = prompt(x.reports.why);
+                      if (!reason?.trim()) return;
+                      await report("library", e.id, reason.trim(), e.name);
+                      setReported([...reported, e.id]);
+                    }}
+                  >
+                    <Icon name="alert" size={14} /> {reported.includes(e.id) ? x.reports.sent : x.reports.report}
+                  </button>
+                )}
+                <button className={`btn btn-soft btn-sm ${e.ownerUid === user?.uid ? "ms-auto" : ""}`} onClick={() => open(e)}>
                   {t.open}
                 </button>
               </div>
