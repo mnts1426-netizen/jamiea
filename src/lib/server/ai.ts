@@ -9,11 +9,10 @@ export const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 let client: GoogleGenAI | undefined;
 export const gemini = () => (client ??= new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY }));
 
-/** Daily AI requests per plan. The owner will set the final numbers; these keep the free tier from running out. */
-const DAILY_LIMIT: Record<string, number> = { free: 15, basic: 50, premium: 150 };
+import { DAILY_AI_LIMIT as DAILY_LIMIT, usageDay } from "@/lib/limits";
 
 export async function spendQuota(uid: string, plan: string): Promise<void> {
-  const day = new Date().toISOString().slice(0, 10);
+  const day = usageDay();
   const ref = adminDb().doc(`users/${uid}/usage/${day}`);
   const limit = DAILY_LIMIT[plan] ?? DAILY_LIMIT.free;
   await adminDb().runTransaction(async (tx) => {
