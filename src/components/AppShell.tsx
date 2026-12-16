@@ -66,14 +66,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           )}
         </div>
-        <nav className="-mx-1 flex flex-1 flex-col gap-4 overflow-y-auto px-1" aria-label={x.menu}>
+        <nav className="-mx-1 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-1" aria-label={x.menu}>
           {groups.map((g) => (
             <div key={g.key} className="flex flex-col gap-0.5">
               {g.key !== "main" &&
                 (collapsed ? (
                   <hr className="mx-3 mb-1 border-line" />
                 ) : (
-                  <span className="px-3 pb-1 text-[11px] font-semibold tracking-wide text-mute">{x.sections[g.key]}</span>
+                  <span className="px-3 pb-0.5 text-[11px] font-semibold tracking-wide text-mute">{x.sections[g.key]}</span>
                 ))}
               {g.items.map((i) => {
                 const active = isActive(i);
@@ -84,7 +84,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     aria-label={label(i)}
                     aria-current={active ? "page" : undefined}
                     title={collapsed ? label(i) : undefined}
-                    className={`relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors ${
+                    className={`relative flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm transition-colors ${
                       active ? "bg-acc-soft font-semibold text-acc" : "text-ink hover:bg-acc-soft"
                     }`}
                   >
