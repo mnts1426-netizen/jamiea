@@ -430,6 +430,14 @@ select.input { appearance: none; padding-inline-end: 36px;
 
 html { font-size: calc(16px * var(--text-scale, 1)); }
 
+/* ---------- landing page ---------- */
+.land-hero { background:
+  radial-gradient(60% 50% at 85% 10%, color-mix(in srgb, var(--primary) 16%, transparent), transparent 70%),
+  radial-gradient(50% 45% at 10% 80%, color-mix(in srgb, var(--subj-teal) 12%, transparent), transparent 70%); }
+.land-cta { background: var(--primary); color: var(--on-primary); }
+.land-cta-btn { background: var(--on-primary); color: var(--primary); }
+.land-cta-btn:hover { opacity: 0.92; }
+
 /* ---------- "مظهري" previews: fixed pictures of each ready-made look, the same in every mode ---------- */
 .swatch { --sw-bg: var(--bg); --sw-card: var(--surface); --sw-acc: #2F5BFF; --sw-r: 6px; background: var(--sw-bg); }
 .swatch-future { --sw-bg: linear-gradient(135deg, #0B0B14, #1B1240 60%, #0B2A3A); --sw-card: rgba(255, 255, 255, 0.08); --sw-acc: #A78BFA; }

@@ -33,6 +33,14 @@ export type FileItem = {
 export type Task = { id: string; title: string; due?: string; done: boolean; kind: "task" | "exam"; subjectId?: string };
 export type Lecture = { id: string; subjectId: string; day: number; start: string; end: string; room?: string };
 export type QuizQuestion = { type: "mcq" | "tf"; question: string; options: string[]; answer: number; explanation: string };
+export type FeynmanFeedback = {
+  score: number; verdict: string; correct: string[]; gaps: string[];
+  mistakes: { said: string; fix: string }[]; jargon: string[]; simpler: string; questions: string[];
+};
+export type FeynmanAttempt = {
+  id: string; topic: string; explanation: string; audience: "child" | "friend" | "teacher";
+  subjectId?: string; fileId?: string; feedback: FeynmanFeedback;
+};
 export type Quiz = { id: string; fileId: string; subjectId: string; title: string; questions: QuizQuestion[] };
 export type Session = {
   id: string;
@@ -47,7 +55,7 @@ export type Session = {
   hour?: number;
 };
 
-type Col = "subjects" | "files" | "tasks" | "lectures" | "quizzes" | "sessions";
+type Col = "subjects" | "files" | "tasks" | "lectures" | "quizzes" | "sessions" | "feynman";
 
 /** Live list of one of the signed-in student's collections. */
 export function useCol<T extends { id: string }>(name: Col, order = "createdAt"): { items: T[]; ready: boolean } {
