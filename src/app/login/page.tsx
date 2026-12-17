@@ -17,6 +17,8 @@ import { loginToEmail, normalizeUsername, OPEN_TESTING, USERNAME_DOMAIN, USERNAM
 import { useAuth, useI18n } from "@/components/Providers";
 import { Icon } from "@/components/Icon";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { useTr } from "@/lib/dictionary-trust";
+import { LEGAL_VERSION, SIGNUP_ACCEPT_KEY } from "@/lib/legal";
 
 export default function Login() {
   const { t, locale, setLocale } = useI18n();
@@ -34,6 +36,8 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [agreed, setAgreed] = useState(false);
+  const tr = useTr();
 
   useEffect(() => {
     if (user) router.replace("/dashboard");
@@ -54,12 +58,14 @@ export default function Login() {
       if (!name.trim()) return setError(t.nameRequired);
       if (!USERNAME_PATTERN.test(normalizeUsername(username))) return setError(t.usernameInvalid);
       if (password.length < 6) return setError(t.weakPassword);
+      if (!agreed) return setError(tr.signup.required);
     }
     setBusy(true);
     try {
       if (mode === "up") {
         // The profile is created as soon as the account exists; it reads the name from here.
         sessionStorage.setItem("signupName", name.trim());
+        sessionStorage.setItem(SIGNUP_ACCEPT_KEY, LEGAL_VERSION);
         const cred = await createUserWithEmailAndPassword(auth(), `${normalizeUsername(username)}@${USERNAME_DOMAIN}`, password);
         await updateProfile(cred.user, { displayName: name.trim() });
       } else {
@@ -182,6 +188,12 @@ export default function Login() {
                 <button type="button" className="link t-sm self-start" onClick={() => { setError(""); setMode("recover"); }}>{t.recov.forgot}</button>
               )}
             </label>
+            {mode === "up" && (
+              <label className="check t-sm">
+                <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+                <span>{tr.signup.label} <Link href="/terms" className="link" target="_blank">{t.land.terms}</Link> {t.recov.and} <Link href="/privacy" className="link" target="_blank">{t.land.privacy}</Link></span>
+              </label>
+            )}
             {error && (
               <div className="alert alert-error" role="alert"><Icon name="error" />{error}</div>
             )}
@@ -201,11 +213,7 @@ export default function Login() {
           <button className="btn btn-ghost w-full" onClick={google} disabled={!firebaseConfigured}>
             {t.withGoogle}
           </button>
-          {mode === "up" && (
-            <p className="t-xs t-muted text-center">
-              {t.recov.consent} <Link href="/terms" className="link">{t.land.terms}</Link> {t.recov.and} <Link href="/privacy" className="link">{t.land.privacy}</Link>
-            </p>
-          )}
+          {mode === "up" && <p className="t-xs t-muted text-center">{tr.aiNote}</p>}
           </>)}
         </div>
       </section>
@@ -216,12 +224,14 @@ export default function Login() {
 /** Sets a new password with the recovery code the student saved in "My account". */
 function RecoverForm({ initialUser, onDone, onBack }: { initialUser: string; onDone: () => void; onBack: () => void }) {
   const { t } = useI18n();
+  const tr = useTr();
   const R = t.recov;
   const [user, setUser] = useState(initialUser);
   const [code, setCode] = useState("");
   const [pw, setPw] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [support, setSupport] = useState(false);
 
   const submit = async () => {
     setError("");
@@ -242,6 +252,7 @@ function RecoverForm({ initialUser, onDone, onBack }: { initialUser: string; onD
     }
   };
 
+  if (support) return <SupportRecovery initialUser={user} onBack={() => setSupport(false)} />;
   return (
     <form className="flex flex-col gap-4" noValidate onSubmit={(e) => { e.preventDefault(); void submit(); }}>
       <label className="field">
@@ -251,7 +262,7 @@ function RecoverForm({ initialUser, onDone, onBack }: { initialUser: string; onD
       <label className="field">
         <span className="field-label">{R.code}</span>
         <input className="input tracking-wider" dir="ltr" value={code} onChange={(e) => setCode(e.target.value)} placeholder="XXXX-XXXX-XXXX-XXXX" autoCapitalize="characters" autoComplete="one-time-code" spellCheck={false} />
-        <span className="field-hint">{R.noCode}</span>
+        <button type="button" className="link t-sm self-start" onClick={() => setSupport(true)}>{tr.support.link}</button>
       </label>
       <label className="field">
         <span className="field-label">{R.newPassword}</span>
@@ -263,6 +274,75 @@ function RecoverForm({ initialUser, onDone, onBack }: { initialUser: string; onD
         {busy && <span className="spinner" />}{R.submit}
       </button>
       <button type="button" className="btn btn-text w-full" onClick={onBack}>{R.back}</button>
+    </form>
+  );
+}
+
+/** For a student with no recovery code: questions about the account, sent to the owner, who checks
+ *  them against the account and sends a new recovery code to the contact given here. */
+function SupportRecovery({ initialUser, onBack }: { initialUser: string; onBack: () => void }) {
+  const S = useTr().support;
+  const [f, setF] = useState({ username: initialUser, contact: "", subjects: "", created: "", last: "", more: "" });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [sent, setSent] = useState(false);
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+
+  const submit = async () => {
+    setError("");
+    setBusy(true);
+    try {
+      const res = await fetch("/api/account/recover-request", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(f) });
+      if (res.ok) setSent(true);
+      else setError(res.status === 429 ? S.tooMany : S.error);
+    } catch {
+      setError(S.error);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (sent)
+    return (
+      <div className="flex flex-col gap-4">
+        <div className="alert alert-success" role="status"><Icon name="success" />{S.sent}</div>
+        <button type="button" className="btn btn-text w-full" onClick={onBack}>{S.back}</button>
+      </div>
+    );
+  const ready = f.username.trim().length >= 3 && f.contact.trim().length >= 5 && f.subjects.trim().length >= 3;
+  return (
+    <form className="flex flex-col gap-4" noValidate onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+      <h3 className="t-h3">{S.title}</h3>
+      <p className="t-sm t-muted">{S.intro}</p>
+      <label className="field">
+        <span className="field-label">{S.username}</span>
+        <input className="input" dir="ltr" value={f.username} onChange={set("username")} maxLength={120} autoComplete="username" autoCapitalize="none" spellCheck={false} />
+      </label>
+      <label className="field">
+        <span className="field-label">{S.contact}</span>
+        <input className="input" dir="ltr" value={f.contact} onChange={set("contact")} maxLength={120} autoComplete="email" />
+      </label>
+      <label className="field">
+        <span className="field-label">{S.subjects}</span>
+        <input className="input" value={f.subjects} onChange={set("subjects")} maxLength={300} />
+      </label>
+      <label className="field">
+        <span className="field-label">{S.created}</span>
+        <input className="input" value={f.created} onChange={set("created")} maxLength={120} placeholder={S.createdHint} />
+      </label>
+      <label className="field">
+        <span className="field-label">{S.last}</span>
+        <input className="input" value={f.last} onChange={set("last")} maxLength={120} />
+      </label>
+      <label className="field">
+        <span className="field-label">{S.more}</span>
+        <textarea className="input" value={f.more} onChange={set("more")} maxLength={1000} rows={3} />
+      </label>
+      {error && <div className="alert alert-error" role="alert"><Icon name="error" />{error}</div>}
+      <button className="btn btn-primary btn-lg w-full" disabled={busy || !ready}>
+        {busy && <span className="spinner" />}{S.send}
+      </button>
+      <button type="button" className="btn btn-text w-full" onClick={onBack}>{S.back}</button>
     </form>
   );
 }

@@ -7,6 +7,7 @@ import { Markdown } from "@/components/Markdown";
 import { callAI } from "@/lib/data";
 import { shrinkImage } from "@/lib/study";
 import { useX } from "@/lib/dictionary-extra";
+import { useTr } from "@/lib/dictionary-trust";
 
 type Msg = { role: "user" | "assistant"; content: string; image?: string };
 
@@ -14,6 +15,7 @@ type Msg = { role: "user" | "assistant"; content: string; image?: string };
 export function Chat({ subject, fileIds = [], empty }: { subject?: string; fileIds?: string[]; empty?: string }) {
   const { t, locale } = useI18n();
   const x = useX();
+  const aiNote = useTr().aiNote;
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [image, setImage] = useState<{ data: string; type: string } | null>(null);
@@ -110,6 +112,7 @@ export function Chat({ subject, fileIds = [], empty }: { subject?: string; fileI
           <Icon name="send" size={18} className="rtl:-scale-x-100" />
         </button>
       </form>
+      <p className="t-xs t-muted text-center">{aiNote}</p>
     </div>
   );
 }

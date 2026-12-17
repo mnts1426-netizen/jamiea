@@ -10,6 +10,7 @@ import { ACCEPT, MAX_UPLOAD, typeLabel, uploadType } from "@/lib/fileTypes";
 import { reportError } from "@/components/ErrorReporter";
 import { Modal } from "@/components/Modal";
 import { Markdown } from "@/components/Markdown";
+import { AiNote } from "@/components/TrustGate";
 import { QuizView } from "@/components/QuizView";
 import { CategoryChip, useCategoryLabel } from "@/components/CategoryChip";
 import { Tabs } from "@/components/ui";
@@ -384,6 +385,7 @@ export default function SubjectPage() {
                 </button>
               </div>
               <Markdown>{summary.text}</Markdown>
+              <AiNote />
             </>
           ) : (
             <p className="animate-pulse text-mute">{t.working}</p>
