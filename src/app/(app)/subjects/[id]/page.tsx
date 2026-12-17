@@ -21,6 +21,7 @@ import { MindMap, mapToMarkdown, type MapNode } from "@/components/MindMap";
 import { Recorder } from "@/components/Recorder";
 import { SlideDeck, InfographicView, deckToMarkdown, infoToMarkdown, type Deck, type Infographic } from "@/components/Visuals";
 import { AddLink, NextPart } from "@/components/AddLink";
+import { dropLocal, getLocal, keepLocal, pdfText } from "@/lib/localFiles";
 import { usePlay } from "@/lib/dictionary-play";
 import { roomCall } from "@/lib/rooms";
 import { CardsTab, FilePicker, MockExam, NotesTab, saveAttempt } from "@/components/SubjectExtras";
@@ -33,6 +34,7 @@ import {
   callApi,
   CATEGORIES,
   removeItem,
+  saveFileText,
   updateItem,
   useCol,
   type Category,
@@ -143,6 +145,13 @@ export default function SubjectPage() {
         ...(duration ? { duration } : {}),
       });
       saved = true;
+      // The original stays on this device; a PDF's text is read here and saved, so the study tools
+      // still work from any device after the cloud copy is removed a few days later.
+      void keepLocal(doc.id, file);
+      if (contentType === "application/pdf")
+        void pdfText(file).then((text) => (text ? saveFileText(doc.id, text) : undefined)).catch(() => undefined);
+      else if (contentType.startsWith("text/"))
+        void file.text().then((text) => (text.trim() ? saveFileText(doc.id, text.slice(0, 900_000)) : undefined)).catch(() => undefined);
       if (isAudio(contentType)) return;
       setStatus(t.classifying);
       await callAI("classify", { fileId: doc.id }).catch(() => undefined);
@@ -217,6 +226,14 @@ export default function SubjectPage() {
 
   // Files are private: each open asks the server for a link that works for one hour.
   const open = async (file: FileItem) => {
+    // A file whose cloud copy was removed opens from this device, if it was uploaded here.
+    if (file.device) {
+      const blob = await getLocal(file.id);
+      if (!blob) return setError(pl.device.notHere);
+      const url = URL.createObjectURL(blob);
+      if (!window.open(url, "_blank")) window.location.assign(url);
+      return;
+    }
     const win = window.open("", "_blank");
     try {
       const r = await callApi<{ url?: string; text?: string }>("/api/files", { action: "open", fileId: file.id });
@@ -234,6 +251,7 @@ export default function SubjectPage() {
     if (!confirm(t.confirmDelete)) return;
     await callApi("/api/files", { action: "delete", fileId: file.id }).catch(() => undefined);
     await removeItem("files", file.id);
+    void dropLocal(file.id);
   };
 
   const tabs: { key: Tab; label: string; count?: number; icon: "file" | "note" | "cards" | "check" | "sparkle" }[] = [
@@ -339,7 +357,7 @@ export default function SubjectPage() {
                   <button onClick={() => open(f)} className="truncate text-start font-semibold hover:text-acc" title={t.open}>
                     {f.name}
                   </button>
-                  <span className="text-xs text-mute">{f.url ? hostOf(f.url) : f.source ? pl.links.pasted : `${(f.size / 1024 / 1024).toFixed(1)} MB`}{f.duration ? ` · ${fmt(md.audio.length, { m: Math.round(f.duration / 60) })}` : ""}</span>
+                  <span className="text-xs text-mute">{f.url ? hostOf(f.url) : f.source ? pl.links.pasted : `${(f.size / 1024 / 1024).toFixed(1)} MB${f.device ? ` · ${pl.device.badge}` : ""}`}{f.duration ? ` · ${fmt(md.audio.length, { m: Math.round(f.duration / 60) })}` : ""}</span>
                   {f.source === "youtube" && f.url && <NextPart file={f} subjectId={id} onDone={(m) => setLinkMsg(m)} />}
                 </div>
                 <button className="text-mute hover:text-bad" onClick={() => remove(f)} aria-label={t.delete}>

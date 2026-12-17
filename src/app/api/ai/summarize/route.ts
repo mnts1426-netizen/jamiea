@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { errorResponse, readOwnFile, requireStudent, adminDb, HttpError } from "@/lib/server/firebase-admin";
-import { pickPages } from "@/lib/server/pdfPages";
+import { applyPages } from "@/lib/server/pdfPages";
 import { cachedAnswer, contentKey, filePart, generate, languageName, saveAnswer, spend } from "@/lib/server/ai";
 
 const Body = z.object({
@@ -34,7 +34,7 @@ export async function POST(req: Request) {
     if (cached) return Response.json({ summary: cached });
 
     const file = body.fileId ? await readOwnFile(uid, body.fileId) : null;
-    if (file && body.pages && file.contentType === "application/pdf") file.data = await pickPages(file.data, body.pages);
+    if (file && body.pages) await applyPages(file, body.pages);
     // The same material (a shared slide deck, last year's notes) summarised for another student is reused.
     const key = file ? `sum_${contentKey(file.data)}_${body.locale}_${body.level}` : null;
     const shared = key ? await cachedAnswer(key) : undefined;

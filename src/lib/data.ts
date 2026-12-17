@@ -10,6 +10,7 @@ import {
   orderBy,
   query,
   serverTimestamp,
+  setDoc,
   updateDoc,
   type DocumentData,
 } from "firebase/firestore";
@@ -50,6 +51,9 @@ export type FileItem = {
   source?: "web" | "youtube";
   /** For a video: the minute this part starts from (each part is 30 minutes). */
   start?: number;
+  /** The cloud copy was removed after a few days: the original is on the device it was uploaded from,
+      and the study tools read its saved text. */
+  device?: boolean;
 };
 export type Priority = "low" | "medium" | "high";
 export type Repeat = "none" | "daily" | "weekly";
@@ -162,6 +166,9 @@ export const addItem = (name: Col, data: DocumentData) =>
   addDoc(collection(db(), "users", uid(), name), { ...data, createdAt: serverTimestamp() });
 export const updateItem = (name: Col, id: string, data: DocumentData) => updateDoc(doc(db(), "users", uid(), name, id), data);
 export const removeItem = (name: Col, id: string) => deleteDoc(doc(db(), "users", uid(), name, id));
+/** A file's text, read on this device (a PDF's text layer), so the study tools can use it once the cloud copy is gone. */
+export const saveFileText = (fileId: string, text: string) =>
+  setDoc(doc(db(), "users", uid(), "fileText", fileId), { text, from: "device", at: serverTimestamp() });
 
 /** Calls one of our own AI routes with the student's sign-in token. */
 export function callAI<T>(route: "summarize" | "quiz" | "classify" | "chat" | "study" | "transcribe" | "transcribe-file" | "write", body: unknown): Promise<T> {

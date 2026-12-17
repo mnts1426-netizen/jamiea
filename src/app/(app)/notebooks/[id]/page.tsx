@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
+import { getLocal } from "@/lib/localFiles";
 import { useAuth, useI18n } from "@/components/Providers";
 import { Icon, type IconName } from "@/components/Icon";
 import { useM } from "@/lib/dictionary-mobile";
@@ -147,8 +148,11 @@ export default function NotebookPage() {
     (async () => {
       const pdfjs = await import("pdfjs-dist");
       pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
-      const { url } = await callApi<{ url: string }>("/api/files", { action: "open", fileId: nb.fileId });
-      const doc = await pdfjs.getDocument({ url }).promise;
+      const r = await callApi<{ url?: string; device?: boolean }>("/api/files", { action: "open", fileId: nb.fileId });
+      // A PDF whose cloud copy is gone opens from this device, where it was uploaded.
+      const local = r.device ? await getLocal(nb.fileId!) : undefined;
+      if (r.device && !local) throw new Error("not on this device");
+      const doc = await pdfjs.getDocument(local ? { data: new Uint8Array(await local.arrayBuffer()) } : { url: r.url! }).promise;
       if (cancelled) return;
       setPdf(doc);
       setTotal(doc.numPages);

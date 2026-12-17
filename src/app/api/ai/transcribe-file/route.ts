@@ -44,6 +44,7 @@ export async function POST(req: Request) {
     const meta = (await adminDb().doc(`users/${student.uid}/files/${body.fileId}`).get()).data();
     if (!meta) throw new HttpError(404, "file not found");
     if (!isAudio(String(meta.contentType))) throw new HttpError(415, "not a recording");
+    if (meta.device) throw new HttpError(410, "original on device");
 
     // Without a known length (an older browser), assume one part and let the model say when it ends.
     const duration = Number(meta.duration) > 0 ? Number(meta.duration) : PART_SECONDS;

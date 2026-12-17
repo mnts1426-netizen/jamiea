@@ -168,6 +168,10 @@ const ar = {
     voice: "الصوت",
     noVoice: "جهازك ما فيه صوت لهذي اللغة، فممكن ما تسمع شي. في أندرويد: الإعدادات ← الإدارة العامة أو النظام ← تحويل النص إلى كلام ← محرك Google ← ثبّت بيانات الصوت العربي. وفي الآيفون: الإعدادات ← تسهيلات الاستخدام ← المحتوى المنطوق ← الأصوات ← العربية.",
   },
+  device: {
+    badge: "الأصل على جهازك",
+    notHere: "الملف الأصلي محفوظ في الجهاز اللي رفعته منه. أدوات المذاكرة (الملخص والاختبار والبطاقات) تشتغل عليه عادي من أي جهاز.",
+  },
   sharing: {
     cards: "شارك البطاقات برابط",
     cardsCopied: "انسخنا الرابط. أي أحد يفتحه يراجع بطاقاتك بدون حساب.",
@@ -340,6 +344,10 @@ const en: PlayDict = {
     speed: "Reading speed",
     voice: "Voice",
     noVoice: "Your device has no voice for this language, so you may hear nothing. On Android: Settings → General management or System → Text-to-speech → Google engine → install the voice data. On iPhone: Settings → Accessibility → Spoken Content → Voices.",
+  },
+  device: {
+    badge: "original on your device",
+    notHere: "The original file is saved on the device you uploaded it from. The study tools (summary, quiz, flashcards) still work on it from any device.",
   },
   sharing: {
     cards: "Share cards by link",

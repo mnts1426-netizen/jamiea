@@ -30,6 +30,7 @@ const ar: LegalDoc = {
     { h: "4. أماكن حفظ البيانات والجهات التي تعالجها", p: [
       "يُحفظ الحساب والبيانات الدراسية في Google Firebase، في منطقة الدمام (me-central2).",
       "تُحفظ الملفات والتسجيلات التي ترفعها في Supabase Storage، وكل ملف خاص بحسابك ولا يُفتح إلا برابط مؤقت.",
+      "يُحفظ أصل كل ملف ترفعه على جهازك أيضًا. وتبقى النسخة السحابية يومين تقريبًا (وحتى أسبوعين للتسجيل الذي لم يُفرَّغ)، ثم تُحذف ويبقى نص الملف المستخرج محفوظًا في حسابك لتعمل عليه أدوات المذاكرة من أي جهاز، ويُفتح الأصل من الجهاز الذي رفعته منه. أما الصور والملفات الممسوحة ضوئيًا التي لا نص فيها فتبقى في السحابة.",
       "الموقع مستضاف على Vercel، التي تسجّل عنوان IP وطلبات الصفحات لأغراض الأمان والتشغيل.",
       "عندما تطلب من المساعد تلخيصًا أو شرحًا أو تقييمًا أو تفريغًا صوتيًا، يُرسَل النص أو الملف إلى خدمة Google Gemini لمعالجته. وفي الخطة المجانية من Gemini قد تستخدم Google المحتوى المرسَل لتحسين خدماتها؛ لذا لا ترسل إلى المساعد معلومات شخصية حساسة.",
       "تعالج بعض هذه الخدمات البيانات خارج المملكة، وباستخدامك المنصة فإنك توافق على هذا النقل بالقدر اللازم لتقديم الخدمة.",
@@ -96,6 +97,7 @@ const en: LegalDoc = {
     { h: "4. Where your data is kept and who processes it", p: [
       "Your account and study data in Google Firebase, in the Dammam region (me-central2).",
       "Files and recordings you upload in Supabase Storage, each one private to your account and opened only through a temporary link.",
+      "The original of each file you upload is also kept on your device. The cloud copy stays for about two days (up to two weeks for a recording not yet transcribed), then it is deleted and the file's extracted text stays in your account, so the study tools work on it from any device; the original opens on the device you uploaded it from. Pictures and scanned files with no text stay in the cloud.",
       "The site is hosted on Vercel, which logs IP addresses and page requests for security and operation.",
       "When you ask the assistant to summarise, explain, assess or transcribe, the text or file is sent to Google Gemini to process it. On Gemini's free tier Google may use what is sent to improve its services, so don't send sensitive personal information to the assistant.",
       "Some of these services process data outside Saudi Arabia. By using the platform you agree to this transfer as far as needed to provide the service.",

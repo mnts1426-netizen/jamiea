@@ -2,7 +2,7 @@ import { z } from "zod";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminDb, errorResponse, HttpError, readOwnFile, requireStudent } from "@/lib/server/firebase-admin";
 import { filePart, generate, languageName, spend } from "@/lib/server/ai";
-import { pickPages } from "@/lib/server/pdfPages";
+import { applyPages } from "@/lib/server/pdfPages";
 
 const Body = z.object({
   fileId: z.string().min(1),
@@ -33,7 +33,7 @@ export async function POST(req: Request) {
     const body = Body.parse(await req.json());
     await spend(student, "quiz");
     const file = await readOwnFile(uid, body.fileId);
-    if (body.pages && file.contentType === "application/pdf") file.data = await pickPages(file.data, body.pages);
+    if (body.pages) await applyPages(file, body.pages);
 
     const text = await generate({
       system:
