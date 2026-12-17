@@ -10,51 +10,92 @@ import { AmbientPicker } from "@/components/AmbientPicker";
 const FOCUS = 25 * 60;
 const BREAK = 5 * 60;
 
+type Saved = { phase: "focus" | "break"; session: number; endAt: number | null; left: number };
+const KEY = "pomodoro";
+const read = (): Saved | null => {
+  try {
+    return JSON.parse(localStorage.getItem(KEY) ?? "null") as Saved | null;
+  } catch {
+    return null;
+  }
+};
+
+/* The clock runs from an end time saved in this browser, not by counting ticks. So it stays right when the
+   screen turns off, the tab sleeps or the page reloads, and catches up (recording any finished focus) on return. */
 export function Pomodoro() {
   const { t, fmt } = useI18n();
-  const [left, setLeft] = useState(FOCUS);
-  const [running, setRunning] = useState(false);
-  const [phase, setPhase] = useState<"focus" | "break">("focus");
-  const [session, setSession] = useState(1);
-  const state = useRef({ left: FOCUS, phase: "focus" as "focus" | "break", labels: { focus: t.focus, brk: t.breakTime } });
+  const [st, setSt] = useState<Saved>({ phase: "focus", session: 1, endAt: null, left: FOCUS });
+  const [now, setNow] = useState(0);
+  const labels = useRef({ focus: t.focus, brk: t.breakTime });
   useEffect(() => {
-    state.current.labels = { focus: t.focus, brk: t.breakTime };
+    labels.current = { focus: t.focus, brk: t.breakTime };
   }, [t]);
 
+  const save = (next: Saved) => {
+    setSt(next);
+    localStorage.setItem(KEY, JSON.stringify(next));
+  };
+
+  // Restore a running or paused timer after a reload.
+  useEffect(() => {
+    const saved = read();
+    /* eslint-disable react-hooks/set-state-in-effect */
+    if (saved) setSt(saved);
+    setNow(Date.now());
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
+
+  const running = st.endAt !== null;
+
+  // Tick while running, and straight away when the student comes back to the page.
   useEffect(() => {
     if (!running) return;
-    const id = window.setInterval(() => {
-      const s = state.current;
-      if (s.left > 1) {
-        s.left -= 1;
-        setLeft(s.left);
-        return;
-      }
-      // A phase ended: record focus time, notify the device, switch phase.
-      const finishedFocus = s.phase === "focus";
-      if (finishedFocus) void addItem("sessions", { minutes: 25, day: todayKey() });
-      void notify(finishedFocus ? s.labels.brk : s.labels.focus, undefined, "/focus");
-      s.phase = finishedFocus ? "break" : "focus";
-      s.left = finishedFocus ? BREAK : FOCUS;
-      setPhase(s.phase);
-      setLeft(s.left);
-      if (!finishedFocus) setSession((n) => (n % 4) + 1);
-    }, 1000);
-    return () => window.clearInterval(id);
+    const tick = () => setNow(Date.now());
+    const id = window.setInterval(tick, 500);
+    document.addEventListener("visibilitychange", tick);
+    window.addEventListener("focus", tick);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+      window.removeEventListener("focus", tick);
+    };
   }, [running]);
+
+  // A phase ended (perhaps more than one while the screen was off): record focus, notify, move on.
+  useEffect(() => {
+    if (st.endAt === null || now < st.endAt) return;
+    let { phase, session, endAt } = st;
+    let finishedFocus = false;
+    while (endAt <= now) {
+      if (phase === "focus") {
+        finishedFocus = true;
+        void addItem("sessions", { minutes: 25, day: todayKey() });
+        phase = "break";
+        endAt += BREAK * 1000;
+      } else {
+        phase = "focus";
+        session = (session % 4) + 1;
+        endAt += FOCUS * 1000;
+      }
+    }
+    void notify(finishedFocus && phase === "break" ? labels.current.brk : labels.current.focus, undefined, "/focus");
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    save({ phase, session, endAt, left: Math.ceil((endAt - now) / 1000) });
+  }, [now, st]);
+
+  const left = st.endAt === null ? st.left : Math.max(0, Math.ceil((st.endAt - now) / 1000));
+  const phase = st.phase;
+  const session = st.session;
 
   const start = () => {
     void askNotifications();
-    setRunning(!running);
+    const at = Date.now();
+    setNow(at);
+    if (running) save({ ...st, endAt: null, left });
+    else save({ ...st, endAt: at + left * 1000 });
   };
 
-  const reset = () => {
-    setRunning(false);
-    state.current.phase = "focus";
-    state.current.left = FOCUS;
-    setPhase("focus");
-    setLeft(FOCUS);
-  };
+  const reset = () => save({ phase: "focus", session: 1, endAt: null, left: FOCUS });
 
   const mm = String(Math.floor(left / 60)).padStart(2, "0");
   const ss = String(left % 60).padStart(2, "0");

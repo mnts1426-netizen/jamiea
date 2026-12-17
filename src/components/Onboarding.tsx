@@ -7,6 +7,7 @@ import { db } from "@/lib/firebase";
 import { useAuth, useI18n, useTheme } from "@/components/Providers";
 import { PRESETS, useAppearance, type PresetKey } from "@/components/Appearance";
 import { Icon, type IconName } from "@/components/Icon";
+import { trapFocus } from "@/components/Modal";
 
 const STEPS = 4;
 const LOOKS: PresetKey[] = ["default", "future", "calm", "paper"];
@@ -56,7 +57,7 @@ export function Onboarding() {
 
   return (
     <div className="overlay">
-      <div className="modal flex max-h-[90dvh] flex-col !max-w-lg" role="dialog" aria-modal="true" aria-labelledby="onb-title">
+      <div className="modal flex max-h-[90dvh] flex-col !max-w-lg" role="dialog" aria-modal="true" aria-labelledby="onb-title" ref={trapFocus} tabIndex={-1}>
         <div className="flex items-center gap-3 px-5 pt-5">
           <div className="flex flex-1 gap-1.5" aria-label={fmt(O.step, { n: step + 1, t: STEPS })}>
             {[...Array(STEPS)].map((_, i) => <span key={i} className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-primary" : "bg-border"}`} />)}

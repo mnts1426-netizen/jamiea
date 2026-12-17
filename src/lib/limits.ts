@@ -18,8 +18,8 @@ export const COST: Record<UsageKind, number> = { chat: 1, write: 1, feynman: 2, 
 export type PlanLimits = { window: number; week: number; audioMinutes: number; storageMB: number; fileMB: number };
 export const LIMITS: Record<PlanId, PlanLimits> = {
   free: { window: 40, week: 250, audioMinutes: 60, storageMB: 500, fileMB: 20 },
-  basic: { window: 120, week: 1000, audioMinutes: 300, storageMB: 5 * 1024, fileMB: 20 },
-  premium: { window: 300, week: 2500, audioMinutes: 900, storageMB: 20 * 1024, fileMB: 20 },
+  basic: { window: 120, week: 500, audioMinutes: 300, storageMB: 5 * 1024, fileMB: 20 },
+  premium: { window: 300, week: 1200, audioMinutes: 900, storageMB: 20 * 1024, fileMB: 20 },
 };
 
 export const WINDOW_MS = 5 * 60 * 60 * 1000;

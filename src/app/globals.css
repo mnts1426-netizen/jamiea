@@ -475,6 +475,12 @@ html { font-size: calc(16px * var(--text-scale, 1)); }
 
 .prose-ai p { margin: 0 0 10px; line-height: 1.8; }
 .prose-ai ul, .prose-ai ol { margin: 0 0 10px; padding-inline-start: 22px; line-height: 1.8; }
+/* Maths reads left to right even inside Arabic text; long equations scroll instead of overflowing. */
+.prose-ai .katex { direction: ltr; unicode-bidi: isolate; font-size: 1.08em; }
+.prose-ai .katex-display { overflow-x: auto; overflow-y: hidden; padding-block: 4px; margin: 8px 0 12px; }
+.prose-ai .md-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.prose-ai .md-table th, .prose-ai .md-table td { border: 1px solid var(--border); padding: 6px 8px; text-align: start; vertical-align: top; }
+.prose-ai .md-table th { background: var(--surface-2); font-weight: 600; }
 
 /* ---------- phones ---------- */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
@@ -506,3 +512,5 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highl
   .land-hero { background: var(--primary-soft); }
   .land-header { background: var(--bg); }
 }
+
+[role="dialog"]:focus { outline: none; }

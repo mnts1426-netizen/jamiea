@@ -201,7 +201,7 @@ export default function TasksPage() {
                     }}
                   >
                     <input className="input !min-h-10" value={sub} onChange={(e) => setSub(e.target.value)} placeholder={x.tasks.addSub} aria-label={x.tasks.addSub} />
-                    <button className="btn btn-soft btn-sm">
+                    <button className="btn btn-soft btn-sm" aria-label={x.tasks.addSub} title={x.tasks.addSub}>
                       <Icon name="plus" size={16} />
                     </button>
                   </form>

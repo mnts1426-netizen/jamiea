@@ -88,6 +88,42 @@ export default function FocusPage() {
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [now, endsAt, running, phase, length, finishFocus, t]);
 
+  // Resume a session that was running before the screen turned off or the page reloaded.
+  useEffect(() => {
+    try {
+      const s = JSON.parse(localStorage.getItem("focusSession") ?? "null") as {
+        phase: "focus" | "break"; endsAt: number; length: number; breakLen: number; subjectId: string;
+        distractions: number; awaySeconds: number; startedAt: number;
+      } | null;
+      if (!s || (s.phase !== "focus" && s.phase !== "break")) return;
+      startedAt.current = s.startedAt;
+      /* eslint-disable react-hooks/set-state-in-effect */
+      setLength(s.length);
+      setBreakLen(s.breakLen);
+      setSubjectId(s.subjectId);
+      setDistractions(s.distractions);
+      setAwaySeconds(s.awaySeconds);
+      setEndsAt(s.endsAt);
+      setNow(Date.now());
+      setPhase(s.phase);
+      /* eslint-enable react-hooks/set-state-in-effect */
+    } catch {}
+  }, []);
+
+  // Keep a running session in this browser, so it carries on after the screen turns off or the page reloads.
+  useEffect(() => {
+    if (!running) return localStorage.removeItem("focusSession");
+    localStorage.setItem("focusSession", JSON.stringify({ phase, endsAt, length, breakLen, subjectId, distractions, awaySeconds, startedAt: startedAt.current }));
+  }, [running, phase, endsAt, length, breakLen, subjectId, distractions, awaySeconds]);
+
+  // Catch up at once when the student comes back to the page.
+  useEffect(() => {
+    if (!running) return;
+    const tick = () => setNow(Date.now());
+    document.addEventListener("visibilitychange", tick);
+    return () => document.removeEventListener("visibilitychange", tick);
+  }, [running]);
+
   // Keep the phone's screen on while a session runs.
   useEffect(() => (running ? keepAwake() : undefined), [running]);
 

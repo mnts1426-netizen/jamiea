@@ -212,10 +212,19 @@ export function MockExam({ subjectId, title, questions }: { subjectId: string; t
   const total = Math.round(questions.length * 90);
   const [left, setLeft] = useState(total);
   const [done, setDone] = useState(false);
+  // Counted from the start time, so the clock stays right when the screen turns off.
   useEffect(() => {
     if (done) return;
-    const id = setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000);
-    return () => clearInterval(id);
+    const endAt = Date.now() + left * 1000;
+    const tick = () => setLeft(Math.max(0, Math.ceil((endAt - Date.now()) / 1000)));
+    const id = setInterval(tick, 500);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
+    // Restarts only when the exam ends; `left` is read once as the starting point.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [done]);
   const mm = String(Math.floor(left / 60)).padStart(2, "0");
   const ss = String(left % 60).padStart(2, "0");

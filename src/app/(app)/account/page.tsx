@@ -12,6 +12,7 @@ import { emailToUsername } from "@/lib/access";
 import { hashRecoveryCode, newRecoveryCode } from "@/lib/recovery";
 import { SecurityCard } from "@/components/SecurityCard";
 import { useTr } from "@/lib/dictionary-trust";
+import { trapFocus } from "@/components/Modal";
 
 export default function AccountPage() {
   const { t, fmt } = useI18n();
@@ -213,7 +214,7 @@ export default function AccountPage() {
 
       {confirmOpen && (
         <div className="overlay" onClick={() => busy !== "delete" && setConfirmOpen(false)}>
-          <div className="modal" role="dialog" aria-modal="true" aria-labelledby="del-title" onClick={(e) => e.stopPropagation()}>
+          <div className="modal" role="dialog" aria-modal="true" aria-labelledby="del-title" ref={trapFocus} tabIndex={-1} onClick={(e) => e.stopPropagation()}>
             <div className="flex flex-col gap-3 p-5">
               <h3 id="del-title" className="t-h3">{A.deleteConfirmTitle}</h3>
               <p className="t-md t-muted">{username ? fmt(A.deleteConfirmSub, { u: username }) : A.deleteConfirmSubNoUser}</p>

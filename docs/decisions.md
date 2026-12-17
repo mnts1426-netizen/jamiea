@@ -120,3 +120,13 @@
 - A student's own choice in "مظهري" is saved to their account only. The owner changing their own look later changes nobody else's; the site look changes only in src/lib/look.ts.
 - The old plain look stays as the "كلاسيكي" ready-made choice. "حسب الجهاز" is now stored as "system" so that no saved mode means the platform's mode.
 - A signed-out visitor who opens an app page sees the intro page if they have never signed in on that device, otherwise the sign-in page.
+
+## 2026-12-17: batch 6 and plan limits
+- Maths shows with KaTeX (remark-math, rehype-katex) in every AI answer, quiz and card; the AI is told to write LaTeX in $...$.
+- Timers (Pomodoro, focus mode, mock exam) run from an end time, not ticks, and resume after the screen turns off or the page reloads.
+- Every dialog keeps keyboard focus inside it (trapFocus in Modal.tsx) and gives it back on close.
+- A sample subject (src/lib/sample.ts) fills empty pages for new students; everything it adds has sample: true and is removed together.
+- Offline: Firestore keeps opened data on the device, the service worker keeps the main pages, and a note says what works offline.
+- The chat takes files: up to 3 of the student's files, or a PDF/text file from the device (under 3 MB, not saved).
+- Weekly limits lowered so the heaviest use stays near the plan's price: basic 500, premium 1200. Premium chat keeps the strong model; free and basic chat use the lighter one.
+- The terms now say limits of one account may be raised or lowered, with a notice in the platform (legal version 2026-12-17.2).

@@ -89,6 +89,7 @@ export const SAFETY = [
   "- If the student seems in distress or mentions harming themselves, answer with care and encourage them to reach someone they trust or local emergency services (in Saudi Arabia, 937 for health advice or 911 for emergencies).",
   "- Do not give medical, legal or financial decisions as facts; explain the concept and advise checking with a qualified person.",
   "- Do not invent sources, page numbers or quotes. When unsure, say you are unsure.",
+  "Formatting: write every equation, formula or math symbol in LaTeX, inline as $...$ and on its own line as $$...$$ (for example $x^2 + 3x = 0$ or $$\\int_0^1 x\\,dx$$). Never use \\( \\) or \\[ \\]. Inside JSON strings, escape backslashes as usual.",
 ].join("\n");
 
 /** Runs one Gemini request and returns its text, or throws a clear error when it was blocked or empty. */

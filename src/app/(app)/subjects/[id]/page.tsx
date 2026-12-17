@@ -22,6 +22,7 @@ import { Recorder } from "@/components/Recorder";
 import { CardsTab, FilePicker, MockExam, NotesTab, saveAttempt } from "@/components/SubjectExtras";
 import { newCard, type Card, type Note } from "@/lib/study";
 import { useX } from "@/lib/dictionary-extra";
+import { SampleBanner } from "@/components/Sample";
 import {
   addItem,
   callAI,
@@ -264,6 +265,8 @@ export default function SubjectPage() {
         </div>
         <span className="text-xs text-mute">{t.uploadHint}</span>
       </div>
+
+      {subject?.sample && <SampleBanner />}
 
       {error && <p className="rounded-xl bg-bad-soft p-3 text-sm text-bad">{error}</p>}
 

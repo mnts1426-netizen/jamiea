@@ -16,6 +16,7 @@ import { AssistantPanel } from "@/components/AssistantPanel";
 import { InstallHint } from "@/components/DeviceHints";
 import { LegalGate } from "@/components/TrustGate";
 import { useM } from "@/lib/dictionary-mobile";
+import { trapFocus } from "@/components/Modal";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { user, profile, loading } = useAuth();
@@ -202,7 +203,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             </button>
           </div>
         </header>
-        <main className="phone-main flex-1 px-4 pt-6 md:px-8">{children}</main>
+        <main className="phone-main flex-1 px-4 pt-6 md:px-8">
+          <OfflineNote />
+          {children}
+        </main>
       </div>
 
       <AssistantPanel open={assistantOpen} onClose={() => setAssistantOpen(false)} />
@@ -231,7 +235,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </nav>
       {more && (
         <div className="fixed inset-0 z-40 flex items-end bg-black/40 md:hidden" onClick={() => setMore(false)}>
-          <div className="sheet-pad max-h-[85dvh] w-full overflow-y-auto rounded-t-3xl bg-card p-5" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={x.menu}>
+          <div className="sheet-pad max-h-[85dvh] w-full overflow-y-auto rounded-t-3xl bg-card p-5" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={x.menu} ref={trapFocus} tabIndex={-1}>
             <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-line" />
             {groups.map((g) => (
               <section key={g.key} className="mb-4">
@@ -271,5 +275,28 @@ function Centered({ title, sub, spinner, children }: { title: string; sub?: stri
       {sub && <p className="max-w-md text-mute">{sub}</p>}
       {children}
     </div>
+  );
+}
+
+/** A note at the top of the page while the device has no connection. */
+function OfflineNote() {
+  const m = useM();
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    const update = () => setOffline(!navigator.onLine);
+    update();
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
+  if (!offline) return null;
+  return (
+    <p className="mb-4 flex items-start gap-2 rounded-xl bg-warm-soft p-3 text-sm text-warm" role="status">
+      <Icon name="cloudOff" size={18} className="mt-0.5 shrink-0" />
+      {m.offline}
+    </p>
   );
 }
