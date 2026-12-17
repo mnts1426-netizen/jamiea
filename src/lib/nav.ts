@@ -16,6 +16,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { key: "mySummaries", href: "/my/summaries", icon: "note" },
       { key: "myQuizzes", href: "/my/quizzes", icon: "check" },
       { key: "review", href: "/review", icon: "cards" },
+      { key: "play", href: "/play", icon: "award" },
       { key: "assistant", href: "/assistant", icon: "sparkle" },
       { key: "writing", href: "/writing", icon: "edit" },
       { key: "feynman", href: "/feynman", icon: "bulb" },

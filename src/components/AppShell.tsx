@@ -48,7 +48,13 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (loading) return;
     // A visitor who has never signed in on this device sees the intro page first; a returning student goes to sign in.
     if (user) localStorage.setItem("signedInBefore", "1");
-    else router.replace(localStorage.getItem("signedInBefore") ? "/login" : "/");
+    else {
+      // An invitation to a live challenge goes to sign up and comes back to the challenge after.
+      const here = window.location.pathname;
+      const invited = here.startsWith("/play/");
+      if (invited) sessionStorage.setItem("afterLogin", here);
+      router.replace(invited || localStorage.getItem("signedInBefore") ? "/login" : "/");
+    }
   }, [loading, user, router]);
 
   // The owner sees every admin page; a moderator sees the students page only.
