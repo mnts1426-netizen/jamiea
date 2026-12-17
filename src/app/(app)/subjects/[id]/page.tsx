@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { supabase, SUPABASE_BUCKET } from "@/lib/supabase";
 import { useI18n } from "@/components/Providers";
@@ -19,6 +19,8 @@ import { Tabs } from "@/components/ui";
 import { Speak } from "@/components/Speak";
 import { MindMap, mapToMarkdown, type MapNode } from "@/components/MindMap";
 import { Recorder } from "@/components/Recorder";
+import { usePlay } from "@/lib/dictionary-play";
+import { roomCall } from "@/lib/rooms";
 import { CardsTab, FilePicker, MockExam, NotesTab, saveAttempt } from "@/components/SubjectExtras";
 import { newCard, type Card, type Note } from "@/lib/study";
 import { useX } from "@/lib/dictionary-extra";
@@ -55,6 +57,7 @@ type Level = "short" | "medium" | "detailed";
 
 export default function SubjectPage() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
   const { t, fmt, locale } = useI18n();
   const catLabel = useCategoryLabel();
   const subject = useCol<Subject>("subjects").items.find((s) => s.id === id);
@@ -93,6 +96,15 @@ export default function SubjectPage() {
       setShareMsg(md.share.copied);
     } catch {
       setShareMsg(md.share.error);
+    }
+  };
+  const pl = usePlay();
+  const liveChallenge = async (quizId: string) => {
+    try {
+      const { code } = await roomCall<{ code: string; now: number }>({ action: "create", quizId });
+      router.push(`/play/${code}`);
+    } catch {
+      setShareMsg(pl.play.error);
     }
   };
   const input = useRef<HTMLInputElement>(null);
@@ -433,6 +445,7 @@ export default function SubjectPage() {
           {quiz.id && (
             <div className="mb-4 flex flex-wrap items-center gap-2">
               <button className="btn btn-soft btn-sm" onClick={() => void shareQuiz(quiz.id!)}><Icon name="share" size={16} />{md.share.button}</button>
+              <button className="btn btn-soft btn-sm" onClick={() => void liveChallenge(quiz.id!)}><Icon name="award" size={16} />{pl.play.host}</button>
               {shareMsg && <span className="t-xs t-muted" role="status">{shareMsg}</span>}
             </div>
           )}

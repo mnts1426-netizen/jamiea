@@ -40,7 +40,10 @@ export default function Login() {
   const tr = useTr();
 
   useEffect(() => {
-    if (user) router.replace("/dashboard");
+    if (!user) return;
+    const back = sessionStorage.getItem("afterLogin") ?? "";
+    sessionStorage.removeItem("afterLogin");
+    router.replace(/^\/play\/\d{6}$/.test(back) ? back : "/dashboard");
   }, [user, router]);
 
   const errorText = (e: unknown) => {

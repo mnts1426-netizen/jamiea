@@ -31,6 +31,17 @@ service cloud.firestore {
       }
     }
 
+    // Live challenges: anyone signed in who knows a room's six-digit code may follow it; every change
+    // (and every answer) goes through the server, and the answers live in roomKeys, which nobody reads here.
+    match /rooms/{code} {
+      allow get: if isActive();
+      allow list, write: if false;
+      match /players/{pid} {
+        allow read: if isActive();
+        allow write: if false;
+      }
+    }
+
     // Shared course library: any active student can read it; entries are written by the server only.
     match /library/{id} {
       allow read: if isActive();
