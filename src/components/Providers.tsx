@@ -76,6 +76,20 @@ export function Providers({ children }: { children: ReactNode }) {
     if (themeReady) document.documentElement.dataset.theme = theme;
   }, [theme, themeReady]);
 
+  // An invite link (?ref=code) is remembered until the new account is made, then claimed once.
+  useEffect(() => {
+    const ref = new URLSearchParams(window.location.search).get("ref");
+    if (ref && /^[a-z0-9]{7}$/.test(ref)) localStorage.setItem("ref", ref);
+  }, []);
+  useEffect(() => {
+    const code = localStorage.getItem("ref");
+    if (!code || !state.user || state.profile?.status !== "approved") return;
+    localStorage.removeItem("ref");
+    void state.user.getIdToken().then((token) =>
+      fetch("/api/referral", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ action: "claim", code }) }).catch(() => undefined),
+    );
+  }, [state.user, state.profile?.status]);
+
   // Keep the signed-in user and their profile document in sync.
   useEffect(() => {
     if (!firebaseConfigured) return;

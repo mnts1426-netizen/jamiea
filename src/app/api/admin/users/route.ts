@@ -1,3 +1,4 @@
+import { rewardReferrer } from "@/lib/server/referral";
 import { connection } from "next/server";
 import { z } from "zod";
 import { AggregateField, FieldValue, type Query } from "firebase-admin/firestore";
@@ -73,7 +74,7 @@ export async function GET(req: Request) {
 async function details(uid: string) {
   const db = adminDb();
   const col = (name: string) => db.collection(`users/${uid}/${name}`);
-  const [files, subjects, cards, notes, sessions, attempts, chats] = await Promise.all([
+  const [files, subjects, cards, notes, sessions, attempts, chats, contact, profile] = await Promise.all([
     col("files").aggregate({ n: AggregateField.count(), bytes: AggregateField.sum("size") }).get(),
     col("subjects").count().get(),
     col("cards").count().get(),
@@ -81,7 +82,10 @@ async function details(uid: string) {
     col("sessions").aggregate({ n: AggregateField.count(), minutes: AggregateField.sum("minutes") }).get(),
     col("attempts").count().get(),
     col("chats").count().get(),
+    db.doc(`users/${uid}/prefs/contact`).get(),
+    db.doc(`users/${uid}`).get(),
   ]);
+  const p = profile.data() ?? {};
   return {
     files: files.data().n,
     storageBytes: files.data().bytes ?? 0,
@@ -92,6 +96,10 @@ async function details(uid: string) {
     focusMinutes: sessions.data().minutes ?? 0,
     quizzes: attempts.data().count,
     chats: chats.data().count,
+    phone: String(contact.data()?.phone ?? ""),
+    refSignups: Number(p.refSignups ?? 0),
+    refPaid: Number(p.refPaid ?? 0),
+    referred: Boolean(p.referredBy),
   };
 }
 
@@ -126,6 +134,8 @@ export async function POST(req: Request) {
       update.planUntil = body.plan === "free" || body.days === 0 ? null : Date.now() + body.days * 86_400_000;
       await ref.update(update);
       await notify(body.uid, { kind: "plan", plan: body.plan, until: update.planUntil ?? null });
+      // A friend who invited this student is rewarded the first time they go on a paid plan.
+      if (body.plan !== "free") await rewardReferrer(body.uid).catch((e) => console.error("referral reward failed:", e));
     }
     if (body.action === "quota") {
       // All zeros removes the change. The student is told either way.

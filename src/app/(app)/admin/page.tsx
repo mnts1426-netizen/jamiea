@@ -16,7 +16,7 @@ type Row = {
   id: string; name: string; username: string; email: string; plan: string; planUntil: number | null; role: string; status: string;
   usage: Usage; quota: Quota | null; lastSeen: number | null;
 };
-type Detail = { files: number; storageBytes: number; subjects: number; cards: number; notes: number; sessions: number; focusMinutes: number; quizzes: number; chats: number };
+type Detail = { files: number; storageBytes: number; subjects: number; cards: number; notes: number; sessions: number; focusMinutes: number; quizzes: number; chats: number; phone: string; refSignups: number; refPaid: number; referred: boolean };
 type List = { users: Row[]; total: number; active: number; pending: number; more: boolean };
 type Code = { code: string; kind: "grant" | "discount"; plan: PlanId; days: number | null; percent: number | null; maxUses: number; used: number; expiresAt: number | null; active: boolean };
 
@@ -322,6 +322,8 @@ function UserDetail({ u, locked, onAct }: { u: Row; locked: boolean; onAct: (b: 
             [P.sessions, d.sessions],
             [P.minutes, d.focusMinutes],
             [P.chats, d.chats],
+            [P.phone, d.phone || "—"],
+            [P.invites, `${d.refSignups} / ${d.refPaid}`],
           ].map(([k, v]) => (
             <div key={String(k)} className="rounded-lg bg-surface-2 p-2">
               <dt className="t-xs t-muted">{k}</dt>

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { doc, onSnapshot, setDoc, updateDoc } from "firebase/firestore";
+import { usePlay } from "@/lib/dictionary-play";
 import { signOut } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
 import { useAuth, useI18n } from "@/components/Providers";
@@ -41,6 +42,34 @@ export default function AccountPage() {
     if (!user) return;
     return onSnapshot(doc(db(), "users", user.uid, "prefs", "recovery"), (s) => setHasCode(Boolean(s.data()?.hash)), () => setHasCode(false));
   }, [user]);
+
+  // The mobile number stays in the student's own private settings (prefs/contact); only the owner's admin page reads it.
+  const PH = usePlay().phone;
+  const [phone, setPhone] = useState("");
+  const [savedPhone, setSavedPhone] = useState("");
+  const [phoneState, setPhoneState] = useState<"" | "saving" | "saved" | "bad">("");
+  useEffect(() => {
+    if (!user) return;
+    return onSnapshot(doc(db(), "users", user.uid, "prefs", "contact"), (s) => {
+      const p = String(s.data()?.phone ?? "");
+      setSavedPhone(p);
+      setPhone((cur) => cur || p);
+    }, () => undefined);
+  }, [user]);
+  const savePhone = async () => {
+    if (!user) return;
+    const digits = phone.replace(/[\s-]/g, "").replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+    if (digits && !/^\+?\d{8,15}$/.test(digits)) return setPhoneState("bad");
+    setPhoneState("saving");
+    try {
+      await setDoc(doc(db(), "users", user.uid, "prefs", "contact"), { phone: digits });
+      setPhone(digits);
+      setPhoneState("saved");
+    } catch {
+      setPhoneState("");
+      setError(A.error);
+    }
+  };
 
   const token = async () => (await auth().currentUser?.getIdToken()) ?? "";
 
@@ -140,6 +169,16 @@ export default function AccountPage() {
                 {nameState === "saved" ? A.saved : A.save}
               </button>
             </div>
+          </label>
+          <label className="field">
+            <span>{PH.label}</span>
+            <div className="flex gap-2">
+              <input className="input min-w-0 flex-1" dir="ltr" type="tel" inputMode="tel" autoComplete="tel" value={phone} maxLength={20} onChange={(e) => { setPhone(e.target.value); setPhoneState(""); }} />
+              <button className="btn btn-soft" onClick={savePhone} disabled={phone === savedPhone || phoneState === "saving"}>
+                {phoneState === "saved" ? A.saved : A.save}
+              </button>
+            </div>
+            <span className={phoneState === "bad" ? "field-error" : "field-hint"}>{phoneState === "bad" ? PH.invalid : PH.hint}</span>
           </label>
           {username && (
             <div className="field">

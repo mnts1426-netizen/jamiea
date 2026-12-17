@@ -19,6 +19,8 @@ import { Icon } from "@/components/Icon";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useTr } from "@/lib/dictionary-trust";
 import { LEGAL_VERSION, SIGNUP_ACCEPT_KEY } from "@/lib/legal";
+import { forgetAccount, rememberAccount, savedAccounts, type SavedAccount } from "@/lib/savedAccounts";
+import { usePlay } from "@/lib/dictionary-play";
 
 export default function Login() {
   const { t, locale, setLocale } = useI18n();
@@ -33,6 +35,15 @@ export default function Login() {
   }, []);
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
+  const [accounts, setAccounts] = useState<SavedAccount[]>([]);
+  const AC = usePlay().accounts;
+  useEffect(() => {
+    const list = savedAccounts();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setAccounts(list);
+    // A device that has signed in before opens on the sign-in form.
+    if (list.length) setMode((m) => (m === "up" ? "in" : m));
+  }, []);
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -71,8 +82,10 @@ export default function Login() {
         sessionStorage.setItem(SIGNUP_ACCEPT_KEY, LEGAL_VERSION);
         const cred = await createUserWithEmailAndPassword(auth(), `${normalizeUsername(username)}@${USERNAME_DOMAIN}`, password);
         await updateProfile(cred.user, { displayName: name.trim() });
+        rememberAccount({ username: normalizeUsername(username), name: name.trim() });
       } else {
-        await signInWithEmailAndPassword(auth(), loginToEmail(username), password);
+        const cred = await signInWithEmailAndPassword(auth(), loginToEmail(username), password);
+        rememberAccount({ username: username.trim(), name: cred.user.displayName ?? "" });
       }
     } catch (e) {
       setError(errorText(e));
@@ -147,6 +160,42 @@ export default function Login() {
           {!firebaseConfigured && (
             <div className="alert alert-warning"><Icon name="alert" />{t.notConfigured}</div>
           )}
+          {mode === "in" && accounts.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <span className="field-label">{AC.title}</span>
+              <ul className="flex flex-col gap-2">
+                {accounts.map((a) => (
+                  <li key={a.username} className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      className={`opt flex-1 ${username === a.username ? "opt-picked" : ""}`}
+                      onClick={() => {
+                        setUsername(a.username);
+                        document.getElementById("login-password")?.focus();
+                      }}
+                    >
+                      <span className="opt-key" aria-hidden>{(a.name || a.username).slice(0, 1)}</span>
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <strong className="t-sm truncate">{a.name || a.username}</strong>
+                        <span className="t-xs t-muted" dir="ltr">{a.username}</span>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-icon"
+                      aria-label={AC.forget.replace("{name}", a.name || a.username)}
+                      onClick={() => {
+                        forgetAccount(a.username);
+                        setAccounts(savedAccounts());
+                      }}
+                    >
+                      <Icon name="x" size={16} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <form
             className="flex flex-col gap-4"
             noValidate
@@ -178,6 +227,7 @@ export default function Login() {
             <label className="field">
               <span className="field-label">{t.password}</span>
               <input
+                id="login-password"
                 className="input"
                 type="password"
                 dir="ltr"

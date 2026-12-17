@@ -1,5 +1,6 @@
 "use client";
 
+import { savedRate, speakable, voicesFor } from "@/lib/voice";
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/components/Providers";
 import { Icon } from "@/components/Icon";
@@ -99,21 +100,21 @@ function AudioOverview({ subjectId, fileIds }: { subjectId: string; fileIds: str
     if (!synth || !talk) return setNoVoice(true);
     synth.cancel();
     stopped.current = false;
-    const lang = locale === "ar" ? "ar" : "en";
-    const voices = synth.getVoices().filter((v) => v.lang.toLowerCase().startsWith(lang));
+    // Best voices first (natural/neural ones where the device has them).
+    const voices = voicesFor(locale);
     if (!voices.length && synth.getVoices().length) setNoVoice(true);
     const host = voices[0];
     const guest = voices.find((v) => v !== host) ?? host;
     const say = (i: number) => {
       if (stopped.current || i >= talk.lines.length) return setPlaying(-1);
       const line = talk.lines[i]!;
-      const u = new SpeechSynthesisUtterance(line.text);
+      const u = new SpeechSynthesisUtterance(speakable(line.text, locale));
       u.lang = locale === "ar" ? "ar-SA" : "en-US";
       const v = line.speaker === "host" ? host : guest;
       if (v) u.voice = v;
       // With one voice on the device, a different pitch still tells the two apart.
       u.pitch = line.speaker === "host" ? 1 : host === guest ? 0.8 : 1;
-      u.rate = 1.02;
+      u.rate = 1.02 * savedRate();
       u.onend = () => say(i + 1);
       u.onerror = () => setPlaying(-1);
       setPlaying(i);

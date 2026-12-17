@@ -9,7 +9,7 @@ import { Icon } from "@/components/Icon";
 import { useP } from "@/lib/dictionary-plans";
 import type { PlanId, Quota } from "@/lib/limits";
 
-type Notice = { id: string; kind: "plan" | "quota"; plan?: PlanId; until?: number | null; quota?: Quota; note?: string };
+type Notice = { id: string; kind: "plan" | "quota" | "referral"; days?: number; plan?: PlanId; until?: number | null; quota?: Quota; note?: string };
 
 /** Changes the owner made to this student's account (plan, allowance), shown until the student reads them. */
 export function Notices() {
@@ -37,6 +37,7 @@ export function Notices() {
           <div key={n.id} className="card flex items-start gap-3 border-acc p-4" role="status">
             <Icon name="bell" size={20} className="mt-0.5 shrink-0 text-acc" />
             <div className="flex flex-1 flex-col gap-1 text-sm">
+              {n.kind === "referral" && <span>{fmt(N.referral, { n: n.days ?? 0 })}</span>}
               {n.kind === "plan" && n.plan && (
                 <span>{fmt(N.plan, { plan: P.names[n.plan], until: n.until ? fmt(N.until, { date: date(n.until) }) : "" })}</span>
               )}
