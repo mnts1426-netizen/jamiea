@@ -29,7 +29,7 @@ export async function spend(student: Student, kind: UsageKind, audioMinutes = 0)
     const m = currentMeter(raw, now);
     if (cost > 0 && m.winUsed + cost > lim.window)
       throw new HttpError(429, "window limit", { reason: "window", resetAt: m.winResetAt, limit: lim.window });
-    if (cost > 0 && m.weekUsed + cost > lim.week)
+    if (cost > 0 && m.weekUsed + cost > lim.week + m.borrowed)
       throw new HttpError(429, "week limit", { reason: "week", resetAt: m.weekResetAt, limit: lim.week });
     if (audioMinutes > 0 && m.audioUsed + audioMinutes > lim.audioMinutes)
       throw new HttpError(429, "audio limit", { reason: "audio", resetAt: m.weekResetAt, limit: lim.audioMinutes });
@@ -38,6 +38,7 @@ export async function spend(student: Student, kind: UsageKind, audioMinutes = 0)
       winUsed: m.winUsed + cost,
       weekStart: m.weekResetAt ? raw!.weekStart : now,
       weekUsed: m.weekUsed + cost,
+      borrowed: m.borrowed,
       audioUsed: Math.round((m.audioUsed + audioMinutes) * 10) / 10,
       byKind: { ...m.byKind, [kind]: (m.byKind[kind] ?? 0) + Math.max(cost, 1) },
     };

@@ -17,7 +17,7 @@ export const COST: Record<UsageKind, number> = { chat: 1, write: 1, feynman: 2, 
 
 export type PlanLimits = { window: number; week: number; audioMinutes: number; storageMB: number; fileMB: number };
 export const LIMITS: Record<PlanId, PlanLimits> = {
-  free: { window: 40, week: 250, audioMinutes: 60, storageMB: 500, fileMB: 20 },
+  free: { window: 30, week: 100, audioMinutes: 60, storageMB: 500, fileMB: 20 },
   basic: { window: 120, week: 500, audioMinutes: 300, storageMB: 5 * 1024, fileMB: 20 },
   premium: { window: 300, week: 1200, audioMinutes: 900, storageMB: 20 * 1024, fileMB: 20 },
 };
@@ -57,18 +57,24 @@ export type Meter = {
   weekStart?: number;
   weekUsed?: number;
   audioUsed?: number;
+  /** Units taken this week from next week's allowance: they raise this week's limit and next week starts with them used. */
+  borrowed?: number;
   /** This week's units by kind, for the "where did it go" view. */
   byKind?: Partial<Record<UsageKind, number>>;
 };
 
-/** The meter as it stands now: windows that have ended count as empty. */
+/** The meter as it stands now: windows that have ended count as empty, except that units borrowed
+    from next week count as already used in the week after. */
 export function currentMeter(m: Meter | undefined, now = Date.now()) {
   const winOpen = !!m?.winStart && now - m.winStart < WINDOW_MS;
   const weekOpen = !!m?.weekStart && now - m.weekStart < WEEK_MS;
+  const borrowed = m?.borrowed ?? 0;
   return {
     winUsed: winOpen ? (m?.winUsed ?? 0) : 0,
     winResetAt: winOpen ? m!.winStart! + WINDOW_MS : null,
-    weekUsed: weekOpen ? (m?.weekUsed ?? 0) : 0,
+    weekUsed: weekOpen ? (m?.weekUsed ?? 0) : borrowed,
+    /** Added to this week's limit (0 once the week has ended: it is then next week's debt, in weekUsed). */
+    borrowed: weekOpen ? borrowed : 0,
     weekResetAt: weekOpen ? m!.weekStart! + WEEK_MS : null,
     audioUsed: weekOpen ? (m?.audioUsed ?? 0) : 0,
     byKind: weekOpen ? (m?.byKind ?? {}) : {},

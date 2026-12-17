@@ -134,3 +134,7 @@
 ## 2026-12-17: students' usage on the admin page
 - Each student row shows this week's units against their limit and last activity; "Details" adds the current window, audio, and counts of subjects, files (and size), cards, notes, quizzes, focus sessions and chats. Counts only, never content.
 - The owner can add to or take from one student's limits (users/{uid}.quota, applied in limitsFor). Every change of plan or allowance writes a notice to users/{uid}/notices, shown to the student until they tap OK.
+
+## 2026-12-17: free limit and borrowing from next week
+- Free plan: 30 units per 5 hours, 100 a week (was 40 and 250), so free use can't outweigh what subscribers pay.
+- A student who runs out can move units from next week's allowance into this week (up to one whole week ahead). The meter keeps `borrowed`: it raises this week's limit, and the next week starts with that many units used. The week-limit notice links straight to it.
