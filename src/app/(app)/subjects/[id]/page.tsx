@@ -19,6 +19,8 @@ import { Tabs } from "@/components/ui";
 import { Speak } from "@/components/Speak";
 import { MindMap, mapToMarkdown, type MapNode } from "@/components/MindMap";
 import { Recorder } from "@/components/Recorder";
+import { SlideDeck, InfographicView, deckToMarkdown, infoToMarkdown, type Deck, type Infographic } from "@/components/Visuals";
+import { AddLink } from "@/components/AddLink";
 import { usePlay } from "@/lib/dictionary-play";
 import { roomCall } from "@/lib/rooms";
 import { CardsTab, FilePicker, MockExam, NotesTab, saveAttempt } from "@/components/SubjectExtras";
@@ -43,7 +45,7 @@ import {
 /** The course library is hidden for now; flip to bring back "share to library". */
 const LIBRARY_ON = false;
 type Tab = "files" | "sources" | "notes" | "cards" | "quizzes";
-type Tool = "mock" | "guide" | "mindmap" | "flashcards" | "translate" | "cheatsheet";
+type Tool = "mock" | "guide" | "mindmap" | "flashcards" | "translate" | "cheatsheet" | "slides" | "infographic";
 type Result =
   | { kind: "pick"; tool: Tool }
   | { kind: "busy"; tool: Tool }
@@ -51,6 +53,8 @@ type Result =
   | { kind: "mindmap"; map: MapNode }
   | { kind: "flashcards"; cards: { front: string; back: string }[] }
   | { kind: "mock"; title: string; questions: QuizQuestion[] }
+  | { kind: "slides"; deck: Deck }
+  | { kind: "infographic"; info: Infographic }
   | { kind: "record" }
   | { kind: "share"; file: FileItem };
 type Level = "short" | "medium" | "detailed";
@@ -87,6 +91,7 @@ export default function SubjectPage() {
   const [summary, setSummary] = useState<{ file: FileItem; level: Level; text?: string } | null>(null);
   const [quiz, setQuiz] = useState<{ id?: string; title: string; questions: QuizQuestion[] } | null>(null);
   const [shareMsg, setShareMsg] = useState("");
+  const [linkMsg, setLinkMsg] = useState("");
   const shareQuiz = async (quizId: string) => {
     try {
       const { id: shareId } = await callApi<{ id: string }>("/api/share", { quizId });
@@ -186,6 +191,8 @@ export default function SubjectPage() {
       if (tool === "mindmap") setResult({ kind: "mindmap", map: r.map as MapNode });
       if (tool === "flashcards") setResult({ kind: "flashcards", cards: r.cards as { front: string; back: string }[] });
       if (tool === "mock") setResult({ kind: "mock", title: String(r.title), questions: r.questions as QuizQuestion[] });
+      if (tool === "slides") setResult({ kind: "slides", deck: r.deck as Deck });
+      if (tool === "infographic") setResult({ kind: "infographic", info: r.info as Infographic });
     } catch {
       setResult(null);
       setError(t.aiError);
@@ -236,12 +243,14 @@ export default function SubjectPage() {
   ];
   const cats = CATEGORIES.filter((c) => files.some((f) => f.category === c));
   const shown = cat === "all" ? files : files.filter((f) => f.category === cat);
-  const tools: { tool: Tool | "record"; icon: "timer" | "map" | "note" | "cards" | "mic" | "globe" | "file"; label: string; sub: string }[] = [
+  const tools: { tool: Tool | "record"; icon: "timer" | "map" | "note" | "cards" | "mic" | "globe" | "file" | "play" | "chart"; label: string; sub: string }[] = [
     { tool: "mock", icon: "timer", label: x.tools.mock, sub: x.tools.mockSub },
     { tool: "flashcards", icon: "cards", label: x.tools.flashcards, sub: x.tools.flashcardsSub },
     { tool: "mindmap", icon: "map", label: x.tools.mindmap, sub: x.tools.mindmapSub },
     { tool: "guide", icon: "note", label: x.tools.guide, sub: x.tools.guideSub },
     { tool: "cheatsheet", icon: "file", label: x.tools.cheatsheet, sub: x.tools.cheatsheetSub },
+    { tool: "slides", icon: "play", label: x.tools.slides, sub: x.tools.slidesSub },
+    { tool: "infographic", icon: "chart", label: x.tools.infographic, sub: x.tools.infographicSub },
     { tool: "translate", icon: "globe", label: x.tools.translate, sub: x.tools.translateSub },
     { tool: "record", icon: "mic", label: x.tools.record, sub: x.tools.recordSub },
   ];
@@ -260,6 +269,7 @@ export default function SubjectPage() {
           <Link className="btn btn-ghost" href={`/assistant?subject=${id}`}>
             <Icon name="sparkle" size={18} /> {x.askFiles}
           </Link>
+          <AddLink subjectId={id} onDone={(m) => { setLinkMsg(m); setTab("files"); }} />
           <button className="btn btn-primary" onClick={() => input.current?.click()} disabled={!!status}>
             <Icon name="upload" size={18} /> {status || t.upload}
           </button>
@@ -281,10 +291,11 @@ export default function SubjectPage() {
       {subject?.sample && <SampleBanner />}
 
       {error && <p className="rounded-xl bg-bad-soft p-3 text-sm text-bad">{error}</p>}
+      {linkMsg && <p className="alert alert-success" role="status">{linkMsg}</p>}
 
       <section className="flex flex-col gap-3" aria-label={x.tools.title}>
         <h2 className="t-h3">{x.tools.title}</h2>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-5">
           {tools.map((tl) => (
             <button
               key={tl.tool}
@@ -320,13 +331,13 @@ export default function SubjectPage() {
             <div key={f.id} className="card card-hover flex flex-col gap-3 p-5">
               <div className="flex items-start gap-3">
                 <div className="flex h-14 w-11 shrink-0 items-center justify-center rounded-xl bg-bg text-[11px] font-bold text-mute">
-                  {typeLabel(f.contentType)}
+                  {f.source === "youtube" ? "YT" : f.source === "web" ? "WEB" : typeLabel(f.contentType)}
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <button onClick={() => open(f)} className="truncate text-start font-semibold hover:text-acc" title={t.open}>
                     {f.name}
                   </button>
-                  <span className="text-xs text-mute">{(f.size / 1024 / 1024).toFixed(1)} MB{f.duration ? ` · ${fmt(md.audio.length, { m: Math.round(f.duration / 60) })}` : ""}</span>
+                  <span className="text-xs text-mute">{f.url ? hostOf(f.url) : `${(f.size / 1024 / 1024).toFixed(1)} MB`}{f.duration ? ` · ${fmt(md.audio.length, { m: Math.round(f.duration / 60) })}` : ""}</span>
                 </div>
                 <button className="text-mute hover:text-bad" onClick={() => remove(f)} aria-label={t.delete}>
                   <Icon name="trash" size={18} />
@@ -469,6 +480,10 @@ export default function SubjectPage() {
                     ? x.tools.flashcards
                     : result.kind === "mock"
                       ? result.title
+                      : result.kind === "slides"
+                      ? result.deck.title
+                      : result.kind === "infographic"
+                      ? x.tools.infographic
                       : result.kind === "record"
                         ? x.tools.record
                         : x.library.share
@@ -516,6 +531,22 @@ export default function SubjectPage() {
               </button>
             </div>
           )}
+          {result.kind === "slides" && (
+            <div className="flex flex-col gap-3">
+              <SlideDeck deck={result.deck} />
+              <button className="btn btn-ghost self-start" onClick={() => saveNote(`${x.tools.slides}: ${result.deck.title}`, deckToMarkdown(result.deck))}>
+                <Icon name="note" size={16} /> {x.saveAsNote}
+              </button>
+            </div>
+          )}
+          {result.kind === "infographic" && (
+            <div className="flex flex-col gap-3">
+              <InfographicView info={result.info} />
+              <button className="btn btn-ghost self-start" onClick={() => saveNote(`${x.tools.infographic}: ${result.info.title}`, infoToMarkdown(result.info))}>
+                <Icon name="note" size={16} /> {x.saveAsNote}
+              </button>
+            </div>
+          )}
           {result.kind === "mock" && <MockExam subjectId={id} title={result.title} questions={result.questions} />}
           {result.kind === "record" && <Recorder subjectId={id} onDone={() => { setResult(null); setTab("notes"); }} />}
           {result.kind === "share" && (
@@ -535,3 +566,11 @@ export default function SubjectPage() {
     </div>
   );
 }
+
+const hostOf = (u: string) => {
+  try {
+    return new URL(u).hostname.replace(/^www\./, "");
+  } catch {
+    return u;
+  }
+};

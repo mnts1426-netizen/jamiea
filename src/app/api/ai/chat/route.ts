@@ -18,11 +18,20 @@ const Body = z.object({
   doc: z
     .object({ data: z.string().min(1).max(4_300_000), type: z.enum(["application/pdf", "text/plain"]), name: z.string().max(200) })
     .optional(),
+  /** "tutor": guide the student to the answer with questions and hints instead of giving it. */
+  mode: z.enum(["normal", "tutor"]).default("normal"),
   /** Send the answer as plain text while it is written, instead of one JSON reply at the end. */
   stream: z.boolean().default(false),
 });
 
 export const maxDuration = 300;
+
+/** Tutor mode: the student learns by reaching the answer themselves. */
+const TUTOR =
+  "TUTOR MODE is on: act as a patient private tutor, not an answer machine. Do not give the final answer or the full solution, even if asked, unless the student has already reached it or has tried three times. " +
+  "First find out what the student already knows with one short question. Then guide them one small step at a time: ask one question per reply, give a hint when they are stuck, and let them do the work. " +
+  "When they answer, say clearly whether it is right; if wrong, point to the exact mistake kindly and give a smaller hint. " +
+  "When they finish, confirm, summarise the idea in two lines, and offer a similar practice question. Keep every reply short (at most about 6 lines). ";
 
 export async function POST(req: Request) {
   try {
@@ -61,6 +70,7 @@ export async function POST(req: Request) {
           ? "Answer ONLY from the attached files. After each fact, cite where it came from as (file number, page), for example (1، ص 4). " +
             "If the files do not contain the answer, say so plainly instead of guessing. "
           : "") +
+        (body.mode === "tutor" ? TUTOR : "") +
         `Answer in ${languageName(body.locale)} unless the student writes in another language. Use Markdown.` +
         (body.subject ? ` The student is currently studying: ${body.subject}.` : ""),
       parts: contents,

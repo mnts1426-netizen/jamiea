@@ -8,7 +8,7 @@ import { filePart, generate, languageName, spend } from "@/lib/server/ai";
    flashcards, a mind map, a study guide, a timed mock exam, and the weak-topics report. */
 
 const Body = z.object({
-  mode: z.enum(["flashcards", "mindmap", "guide", "mock", "weakness", "translate", "cheatsheet", "podcast"]),
+  mode: z.enum(["flashcards", "mindmap", "guide", "mock", "weakness", "translate", "cheatsheet", "podcast", "slides", "infographic"]),
   fileIds: z.array(z.string().min(1)).max(3).default([]),
   // Or the student's own note text instead of files.
   text: z.string().min(20).max(60_000).optional(),
@@ -32,6 +32,15 @@ const Mock = z.object({
       explanation: z.string(),
     }),
   ),
+});
+
+const Slides = z.object({ title: z.string(), slides: z.array(z.object({ title: z.string(), bullets: z.array(z.string()), note: z.string().optional() })) });
+const Infographic = z.object({
+  title: z.string(),
+  subtitle: z.string(),
+  stats: z.array(z.object({ value: z.string(), label: z.string() })),
+  sections: z.array(z.object({ heading: z.string(), points: z.array(z.string()) })),
+  takeaway: z.string(),
 });
 
 const Talk = z.object({ title: z.string(), lines: z.array(z.object({ speaker: z.enum(["host", "guest"]), text: z.string() })) });
@@ -168,6 +177,46 @@ export async function POST(req: Request) {
       const talk = Talk.safeParse(JSON.parse(text));
       if (!talk.success) throw new HttpError(502, "talk could not be read");
       return Response.json({ talk: { title: talk.data.title, lines: talk.data.lines.filter((l) => l.text.trim()) } });
+    }
+
+    if (body.mode === "slides") {
+      const text = await generate({
+        system: SYSTEM,
+        parts: [
+          ...parts,
+          {
+            text:
+              `Make a slide deck in ${lang} that teaches this material in order: a short deck title, then 8 to 14 slides. ` +
+              "Each slide: a title under 8 words, 2 to 5 short bullets (under 15 words each, formulas in LaTeX), and an optional one-sentence speaker note. " +
+              "Start with an overview slide and end with a summary slide.",
+          },
+        ],
+        json: z.toJSONSchema(Slides),
+        maxOutputTokens: 12000,
+      });
+      const deck = Slides.safeParse(JSON.parse(text));
+      if (!deck.success || !deck.data.slides.length) throw new HttpError(502, "slides could not be read");
+      return Response.json({ deck: deck.data });
+    }
+
+    if (body.mode === "infographic") {
+      const text = await generate({
+        system: SYSTEM,
+        parts: [
+          ...parts,
+          {
+            text:
+              `Make a one-screen infographic of this material in ${lang}: a title, a one-line subtitle, ` +
+              "0 to 4 striking numbers or facts that are really in the material (value: the number or a 1-3 word fact; label: what it means, under 8 words), " +
+              "3 to 6 sections each with a heading under 5 words and 2 to 4 points under 12 words, and one takeaway sentence. Do not invent numbers.",
+          },
+        ],
+        json: z.toJSONSchema(Infographic),
+        maxOutputTokens: 6000,
+      });
+      const info = Infographic.safeParse(JSON.parse(text));
+      if (!info.success) throw new HttpError(502, "infographic could not be read");
+      return Response.json({ info: info.data });
     }
 
     if (body.mode === "guide") {

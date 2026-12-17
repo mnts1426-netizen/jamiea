@@ -44,6 +44,13 @@ export async function POST(req: Request) {
       return Response.json({ path, token: data.token });
     }
 
+    // A web page or video source: open its address; deleting it removes its saved text.
+    const meta = (await adminDb().doc(`users/${uid}/files/${body.fileId}`).get()).data();
+    if (typeof meta?.url === "string" && meta.url) {
+      if (body.action === "open") return Response.json({ url: meta.url });
+      await adminDb().doc(`users/${uid}/fileText/${body.fileId}`).delete();
+      return Response.json({ ok: true });
+    }
     const path = await ownPath(uid, body.fileId);
     if (body.action === "open") {
       const { data, error } = await bucket().createSignedUrl(path, 3600);

@@ -14,6 +14,7 @@ import { QuizView } from "@/components/QuizView";
 import { FlashDeck } from "@/components/FlashDeck";
 import { Modal } from "@/components/Modal";
 import { usePlay } from "@/lib/dictionary-play";
+import { parseCards } from "@/lib/importCards";
 
 /* Pieces of the subject page: notes, flashcards, the mock exam and the file picker for the AI tools. */
 
@@ -113,6 +114,7 @@ export function CardsTab({ subjectId, cards }: { subjectId: string; cards: Card[
   const [back, setBack] = useState("");
   const P = usePlay();
   const [practice, setPractice] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [shareMsg, setShareMsg] = useState("");
   const today = dayKey();
   const due = cards.filter((c) => c.due <= today).length;
@@ -147,8 +149,19 @@ export function CardsTab({ subjectId, cards }: { subjectId: string; cards: Card[
             <button className="btn btn-ghost" onClick={() => void share()}><Icon name="share" size={16} /> {P.sharing.cards}</button>
           </>
         )}
+        <button className="btn btn-ghost" onClick={() => setImporting(true)}><Icon name="download" size={16} /> {P.importCards.button}</button>
         {shareMsg && <p className="t-sm t-muted w-full" role="status">{shareMsg}</p>}
       </div>
+      {importing && (
+        <ImportCards
+          onClose={() => setImporting(false)}
+          onSave={async (list) => {
+            await Promise.all(list.map((c) => addItem("cards", newCard(subjectId, c.front, c.back))));
+            setImporting(false);
+            setShareMsg(fmtN(P.importCards.done, list.length));
+          }}
+        />
+      )}
       {practice && (
         <Modal title={P.sharing.practice} onClose={() => setPractice(false)}>
           <FlashDeck cards={cards.map((c) => ({ front: c.front, back: c.back }))} />
@@ -277,5 +290,63 @@ export function MockExam({ subjectId, title, questions }: { subjectId: string; t
         }}
       />
     </div>
+  );
+}
+
+const fmtN = (s: string, n: number) => s.replace("{n}", String(n));
+
+/** Paste or choose a Quizlet or Anki export; shows how many cards it found before adding them. */
+function ImportCards({ onClose, onSave }: { onClose: () => void; onSave: (cards: { front: string; back: string }[]) => Promise<void> }) {
+  const P = usePlay().importCards;
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const cards = parseCards(text);
+  return (
+    <Modal title={P.title} onClose={onClose}>
+      <div className="flex flex-col gap-3">
+        <p className="t-sm t-muted">{P.how}</p>
+        <label className="field">
+          <span className="field-label">{P.paste}</span>
+          <textarea className="input min-h-40 py-2" dir="auto" value={text} onChange={(e) => setText(e.target.value)} />
+        </label>
+        <label className="field">
+          <span className="field-label">{P.file}</span>
+          <input
+            type="file"
+            accept=".txt,.csv,.tsv,text/plain,text/csv"
+            className="t-sm"
+            onChange={async (e) => {
+              const f = e.target.files?.[0];
+              if (f && f.size < 3_000_000) setText(await f.text());
+            }}
+          />
+        </label>
+        {text.trim() && (
+          cards.length ? (
+            <div className="flex flex-col gap-2">
+              <strong className="t-sm">{fmtN(P.found, cards.length)}</strong>
+              <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto">
+                {cards.slice(0, 5).map((c, i) => (
+                  <li key={i} className="t-sm rounded-lg border border-border px-3 py-2"><strong>{c.front}</strong> <span className="t-muted">— {c.back}</span></li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <p className="alert alert-warning" role="status">{P.none}</p>
+          )
+        )}
+        <button
+          className="btn btn-primary"
+          disabled={!cards.length || busy}
+          onClick={async () => {
+            setBusy(true);
+            await onSave(cards).catch(() => undefined);
+            setBusy(false);
+          }}
+        >
+          {busy ? <span className="spinner" /> : <Icon name="plus" size={18} />} {fmtN(P.save, cards.length)}
+        </button>
+      </div>
+    </Modal>
   );
 }

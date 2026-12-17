@@ -45,6 +45,9 @@ export type FileItem = {
   pages?: number;
   /** A recording's length in seconds, read in the browser before upload. */
   duration?: number;
+  /** A web page or YouTube video added as a source (its text is kept on the server). */
+  url?: string;
+  source?: "web" | "youtube";
 };
 export type Priority = "low" | "medium" | "high";
 export type Repeat = "none" | "daily" | "weekly";
