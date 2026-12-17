@@ -60,13 +60,18 @@ export async function requireStudent(req: Request): Promise<Student> {
   const token = header.startsWith("Bearer ") ? header.slice(7) : "";
   if (!token) throw new HttpError(401, "missing token");
   let uid: string;
+  let authTime: number;
   try {
-    uid = (await adminAuth().verifyIdToken(token)).uid;
+    const decoded = await adminAuth().verifyIdToken(token);
+    uid = decoded.uid;
+    authTime = decoded.auth_time * 1000;
   } catch {
     throw new HttpError(401, "invalid token");
   }
   const profile = (await adminDb().doc(`users/${uid}`).get()).data();
   if (profile?.status !== "approved") throw new HttpError(403, "account not active");
+  // Signed out from the main device: sign-ins older than that are no longer accepted.
+  if (typeof profile.signOutAt === "number" && authTime < profile.signOutAt - 1000) throw new HttpError(401, "signed out");
   const created = profile.createdAt as { toMillis?: () => number } | undefined;
   // A plan or trial that has ended counts as free; the student keeps all their data.
   return { uid, plan: effectivePlan(profile.plan, profile.planUntil), createdAt: created?.toMillis?.(), quota: profile.quota as Quota | undefined };

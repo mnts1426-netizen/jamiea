@@ -64,7 +64,39 @@ export type Meter = {
   /** The per-minute burst limit: when the current minute started and how many requests it has had. */
   burstStart?: number;
   burstCount?: number;
+  /** The weekly allowance when this week started, so its unused part can be carried over. */
+  weekLimit?: number;
+  /** Units left over from past weeks, each lot kept until its date (two months after its week ended), oldest first. */
+  saved?: SavedLot[];
 };
+export type SavedLot = { n: number; until: number };
+
+/** How long units left over from a week stay usable. */
+export const SAVED_MS = 60 * 24 * 60 * 60 * 1000;
+
+/** The carried-over units as they stand now: lots past their date are gone, and a week that has just ended
+    adds what it left unused. */
+export function savedLots(m: Meter | undefined, now = Date.now()): SavedLot[] {
+  const lots = (m?.saved ?? []).filter((l) => l.until > now && l.n > 0);
+  if (m?.weekStart && now - m.weekStart >= WEEK_MS) {
+    const unused = Math.max(0, (m.weekLimit ?? 0) - (m.weekUsed ?? 0));
+    const until = m.weekStart + WEEK_MS + SAVED_MS;
+    if (unused > 0 && until > now) lots.push({ n: unused, until });
+  }
+  return lots;
+}
+
+/** Takes `units` from the carried-over lots, oldest first. */
+export function takeSaved(lots: SavedLot[], units: number): SavedLot[] {
+  let left = units;
+  return lots
+    .map((l) => {
+      const take = Math.min(l.n, left);
+      left -= take;
+      return { n: l.n - take, until: l.until };
+    })
+    .filter((l) => l.n > 0);
+}
 
 /** The meter as it stands now: windows that have ended count as empty, except that units borrowed
     from next week count as already used in the week after. */
@@ -81,6 +113,10 @@ export function currentMeter(m: Meter | undefined, now = Date.now()) {
     weekResetAt: weekOpen ? m!.weekStart! + WEEK_MS : null,
     audioUsed: weekOpen ? (m?.audioUsed ?? 0) : 0,
     byKind: weekOpen ? (m?.byKind ?? {}) : {},
+    /** Units carried over from past weeks, usable after this week's allowance. */
+    saved: savedLots(m, now).reduce((a, l) => a + l.n, 0),
+    /** When the oldest carried-over lot ends. */
+    savedNextEnd: savedLots(m, now).reduce<number | null>((a, l) => (a === null || l.until < a ? l.until : a), null),
   };
 }
 

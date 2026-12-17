@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { adminDb, errorResponse, HttpError, requireStudent } from "@/lib/server/firebase-admin";
-import { currentMeter, limitsFor, type Meter } from "@/lib/limits";
+import { currentMeter, limitsFor, savedLots, type Meter } from "@/lib/limits";
 
 /* "خذ من حصة الأسبوع الجاي": the student moves units from next week's allowance into this week.
    This week's limit rises by that much, and next week starts with them already used. At most one whole week ahead. */
@@ -24,6 +24,8 @@ export async function POST(req: Request) {
         ...(raw ?? {}),
         // Borrowing before the first request of a week starts that week now, carrying any earlier debt.
         weekStart: open ? raw!.weekStart : now,
+        weekLimit: open ? (raw!.weekLimit ?? lim.week) : lim.week,
+        saved: savedLots(raw, now),
         weekUsed: m.weekUsed,
         audioUsed: m.audioUsed,
         byKind: m.byKind,

@@ -3,7 +3,8 @@
 import { SITE_THEME } from "@/lib/look";
 import type { Quota } from "@/lib/limits";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { onAuthStateChanged, type User } from "firebase/auth";
+import { onAuthStateChanged, signOut, type User } from "firebase/auth";
+import { deviceId } from "@/lib/deviceId";
 import { doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
 import { auth, db, firebaseConfigured } from "@/lib/firebase";
 import { dictionaries, type Dict, type Locale } from "@/lib/dictionary";
@@ -37,6 +38,10 @@ export type Profile = {
   createdAt?: { toMillis(): number };
   /** The owner's change to this student's limits. */
   quota?: Quota;
+  /** This account's main device (a browser id): only it can sign the other devices out. */
+  primaryDevice?: string;
+  /** When the main device signed the other devices out (ms): older sign-ins end. */
+  signOutAt?: number;
 };
 type AuthState = { user: User | null; profile: Profile | null; loading: boolean };
 const AuthCtx = createContext<AuthState>({ user: null, profile: null, loading: true });
@@ -89,6 +94,23 @@ export function Providers({ children }: { children: ReactNode }) {
       fetch("/api/referral", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ action: "claim", code }) }).catch(() => undefined),
     );
   }, [state.user, state.profile?.status]);
+
+  // The first device to open the account becomes its main device. A sign-in older than the main
+  // device's "sign out of the other devices" ends here at once.
+  useEffect(() => {
+    const { user, profile } = state;
+    if (!user || profile?.status !== "approved") return;
+    if (!profile.primaryDevice) {
+      void user.getIdToken().then((token) =>
+        fetch("/api/account/device", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ action: "register", deviceId: deviceId() }) }).catch(() => undefined),
+      );
+    }
+    if (profile.signOutAt) {
+      void user.getIdTokenResult().then((r) => {
+        if (Date.parse(r.authTime) < profile.signOutAt! - 1000) void signOut(auth());
+      });
+    }
+  }, [state]);
 
   // Keep the signed-in user and their profile document in sync.
   useEffect(() => {

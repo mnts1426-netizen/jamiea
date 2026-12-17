@@ -16,7 +16,7 @@ import { useTr } from "@/lib/dictionary-trust";
 import { trapFocus } from "@/components/Modal";
 
 export default function AccountPage() {
-  const { t, fmt } = useI18n();
+  const { t, fmt, locale } = useI18n();
   const A = t.acct;
   const { user, profile } = useAuth();
   const router = useRouter();
@@ -28,7 +28,7 @@ export default function AccountPage() {
   const [code, setCode] = useState("");
   const [copied, setCopied] = useState(false);
   const TR = useTr().account;
-  const [busy, setBusy] = useState<"" | "export" | "delete" | "code">("");
+  const [busy, setBusy] = useState<"" | "export-xlsx" | "export-json" | "delete" | "code">("");
   const [error, setError] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmText, setConfirmText] = useState("");
@@ -116,13 +116,26 @@ export default function AccountPage() {
     URL.revokeObjectURL(url);
   };
 
-  const exportData = async () => {
-    setBusy("export");
+  // Excel to read and keep; JSON for a complete copy (every field, as stored).
+  const exportData = async (kind: "xlsx" | "json") => {
+    setBusy(`export-${kind}`);
     setError("");
     try {
       const res = await fetch("/api/account/export", { method: "POST", headers: { Authorization: `Bearer ${await token()}` } });
       if (!res.ok) throw new Error();
-      downloadText(await res.text(), "my-data.json", "application/json");
+      const text = await res.text();
+      if (kind === "json") downloadText(text, "my-data.json", "application/json");
+      else {
+        const { dataSheets } = await import("@/lib/exportSheets");
+        const { makeXlsx } = await import("@/lib/xlsx");
+        const blob = await makeXlsx(dataSheets(JSON.parse(text), locale), locale === "ar");
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "my-data.xlsx";
+        a.click();
+        URL.revokeObjectURL(url);
+      }
     } catch {
       setError(A.error);
     } finally {
@@ -235,9 +248,14 @@ export default function AccountPage() {
             <p className="t-md font-medium">{A.exportTitle}</p>
             <p className="t-sm t-muted">{A.exportSub} {TR.exportNote}</p>
           </div>
-          <button className="btn btn-soft" onClick={exportData} disabled={busy === "export"}>
-            {busy === "export" ? <span className="spinner" aria-hidden /> : <Icon name="upload" size={18} className="rotate-180" />}{A.exportBtn}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button className="btn btn-soft" onClick={() => void exportData("xlsx")} disabled={busy.startsWith("export")}>
+              {busy === "export-xlsx" ? <span className="spinner" aria-hidden /> : <Icon name="grid" size={18} />}{TR.exportExcel}
+            </button>
+            <button className="btn btn-ghost" onClick={() => void exportData("json")} disabled={busy.startsWith("export")} title={TR.exportJsonHint}>
+              {busy === "export-json" ? <span className="spinner" aria-hidden /> : <Icon name="download" size={18} />}{TR.exportJson}
+            </button>
+          </div>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
           <div className="min-w-0">

@@ -48,7 +48,7 @@ const ar = {
   choose: "اطلب الاشتراك",
   requested: "وصل طلبك. بنفعّل لك الباقة ونبلغك.",
   payNote: "الدفع الإلكتروني قريبا. الحين نفعّل الاشتراك يدويا بعد طلبك، والسعر يُدفع بالريال.",
-  unitsHelp: "كيف تنحسب الوحدات؟ رسالة المحادثة = وحدة، التلخيص أو الاختبار أو أدوات المذاكرة من ملف = 3 وحدات، تصنيف الملف عند رفعه مجاني. وتتجدد كل 5 ساعات من أول طلب، والحد الأسبوعي يتجدد بعد 7 أيام من أول طلب.",
+  unitsHelp: "كيف تنحسب الوحدات؟ رسالة المحادثة = وحدة، التلخيص أو الاختبار أو أدوات المذاكرة من ملف = 3 وحدات، تصنيف الملف عند رفعه مجاني. وتتجدد كل 5 ساعات من أول طلب، والحد الأسبوعي يتجدد بعد 7 أيام من أول طلب. واللي ما تصرفه من حصة الأسبوع ما يروح: ينحفظ لك رصيد تستخدمه لين شهرين.",
   title: "الباقات",
   sub: "كل الباقات فيها كل الأدوات. الفرق في كمية استخدام المساعد الذكي والمساحة.",
   trial: {
@@ -101,6 +101,7 @@ const ar = {
     upgrade: "شوف الباقات",
     newNote: "حسابك جديد، فحد الـ 5 ساعات أقل في أول يوم، ويرتفع بكرة تلقائيا.",
     borrowed: "منها {n} وحدة من حصة الأسبوع الجاي",
+    saved: "رصيدك المحفوظ: {n} وحدة من الأسابيع اللي فاتت. تنصرف بعد حصة الأسبوع، وأقربها ينتهي {date}.",
   },
   borrow: {
     title: "خذ من حصة الأسبوع الجاي",
@@ -229,7 +230,7 @@ const en: PlansDict = {
   choose: "Request this plan",
   requested: "Request received. We'll activate your plan and let you know.",
   payNote: "Online payment is coming soon. For now we activate plans by hand after your request; prices are charged in SAR.",
-  unitsHelp: "How units work: a chat message is 1 unit; a summary, quiz or study tool from a file is 3; sorting a file when you upload it is free. Units refresh 5 hours after your first request, and the weekly allowance 7 days after your first request.",
+  unitsHelp: "How units work: a chat message is 1 unit; a summary, quiz or study tool from a file is 3; sorting a file when you upload it is free. Units refresh 5 hours after your first request, and the weekly allowance 7 days after your first request. Units you don't use in a week aren't lost: they're saved for up to two months.",
   title: "Plans",
   sub: "Every plan has every tool. The difference is how much AI help and storage you get.",
   trial: {
@@ -282,6 +283,7 @@ const en: PlansDict = {
     upgrade: "See plans",
     newNote: "Your account is new, so the 5-hour limit is lower on the first day. It rises tomorrow on its own.",
     borrowed: "{n} units of it from next week",
+    saved: "Saved balance: {n} units from past weeks. Used after this week's allowance; the oldest end on {date}.",
   },
   borrow: {
     title: "Take from next week",
