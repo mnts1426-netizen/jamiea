@@ -114,3 +114,9 @@
 - **الرد يُكتب مباشرة:** `/api/ai/chat` مع `stream: true` يرجع نص عادي يوصل أول بأول (`generateStream` في ai.ts). الحدود تنحسب قبل ما يبدأ الرد، ولو انقطع في النص يبقى اللي انكتب.
 - **حفظ المحادثات:** في `users/{uid}/chats` بعد أول رد: العنوان من أول سؤال، وآخر 40 رسالة، بدون الصور. قائمة «محادثاتي» في صفحة المساعد.
 - **مشاركة الاختبار برابط:** نسخة من الأسئلة في `shared/{id}` (الخادم بس يكتب ويقرأ)، وصفحة `/s/[id]` عامة بدون حساب، فيها دعوة للتسجيل. النسخة ما فيها اسم الطالب.
+
+## 2026-12-17: the platform's own look
+- Every new visitor and student starts with the owner's look (src/lib/look.ts): teal, deep surfaces, sharp corners, Rubik, grid background, glow, dark mode.
+- A student's own choice in "مظهري" is saved to their account only. The owner changing their own look later changes nobody else's; the site look changes only in src/lib/look.ts.
+- The old plain look stays as the "كلاسيكي" ready-made choice. "حسب الجهاز" is now stored as "system" so that no saved mode means the platform's mode.
+- A signed-out visitor who opens an app page sees the intro page if they have never signed in on that device, otherwise the sign-in page.

@@ -43,7 +43,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!loading && !user) router.replace("/login");
+    if (loading) return;
+    // A visitor who has never signed in on this device sees the intro page first; a returning student goes to sign in.
+    if (user) localStorage.setItem("signedInBefore", "1");
+    else router.replace(localStorage.getItem("signedInBefore") ? "/login" : "/");
   }, [loading, user, router]);
 
   // The owner sees every admin page; a moderator sees the students page only.

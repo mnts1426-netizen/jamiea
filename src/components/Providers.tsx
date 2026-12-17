@@ -1,5 +1,6 @@
 "use client";
 
+import { SITE_THEME } from "@/lib/look";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
@@ -51,7 +52,7 @@ export function Providers({ children }: { children: ReactNode }) {
     const l = localStorage.getItem("locale");
     if (l === "ar" || l === "en") setLocaleState(l);
     const th = localStorage.getItem("theme");
-    if (th === "light" || th === "dark") setChoiceState(th);
+    setChoiceState(th === "light" || th === "dark" || th === "system" ? th : SITE_THEME);
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     setSystemDark(mq.matches);
     setThemeReady(true);
@@ -127,8 +128,7 @@ export function Providers({ children }: { children: ReactNode }) {
   );
 
   const setChoice = useCallback((c: ThemeChoice) => {
-    if (c === "system") localStorage.removeItem("theme");
-    else localStorage.setItem("theme", c);
+    localStorage.setItem("theme", c);
     setChoiceState(c);
   }, []);
   const themeState = useMemo<ThemeState>(
