@@ -138,3 +138,9 @@
 ## 2026-12-17: free limit and borrowing from next week
 - Free plan: 30 units per 5 hours, 100 a week (was 40 and 250), so free use can't outweigh what subscribers pay.
 - A student who runs out can move units from next week's allowance into this week (up to one whole week ahead). The meter keeps `borrowed`: it raises this week's limit, and the next week starts with that many units used. The week-limit notice links straight to it.
+
+## مشاركة الاختبارات والبطاقات بتصميم جذاب (الدفعة 7، الجزء الأول)
+- صفحة الرابط المشترك (`/s/{id}`) صارت تعرض الاختبار أو البطاقات: واجهة ترحيب فيها عدد الأسئلة والوقت التقريبي، ثم سؤال واحد في كل شاشة مع تصحيح فوري، ثم شاشة نتيجة بحلقة نسبة ومراجعة الأخطاء وزر «تحدّ أصحابك» اللي يرسل النتيجة مع الرابط.
+- البطاقات: تنقلب بضغطة، والطالب يقول «عرفتها» أو «ما عرفتها»، وبالنهاية يراجع اللي ما عرفها فقط. نفس المكوّن (`FlashDeck`) متاح داخل المادة في تبويب البطاقات («تدرّب»).
+- معاينة الرابط في واتساب وتويتر تذكر اسم الاختبار وعدد أسئلته (`generateMetadata` مخزنة ساعات)، والصفحة غير مفهرسة في محركات البحث.
+- مشاركة بطاقات المادة مرة ثانية تحدّث نفس الرابط بالبطاقات الحالية.

@@ -6,11 +6,14 @@ import { useI18n } from "@/components/Providers";
 import { Icon } from "@/components/Icon";
 import { Markdown } from "@/components/Markdown";
 import { Empty } from "@/components/ui";
-import { addItem, removeItem, updateItem, type FileItem, type QuizQuestion } from "@/lib/data";
+import { addItem, callApi, removeItem, updateItem, type FileItem, type QuizQuestion } from "@/lib/data";
 import { dayKey, newCard, type Attempt, type Card, type Note } from "@/lib/study";
 import { bump } from "@/lib/activity";
 import { useX } from "@/lib/dictionary-extra";
 import { QuizView } from "@/components/QuizView";
+import { FlashDeck } from "@/components/FlashDeck";
+import { Modal } from "@/components/Modal";
+import { usePlay } from "@/lib/dictionary-play";
 
 /* Pieces of the subject page: notes, flashcards, the mock exam and the file picker for the AI tools. */
 
@@ -108,8 +111,25 @@ export function CardsTab({ subjectId, cards }: { subjectId: string; cards: Card[
   const { t } = useI18n();
   const [front, setFront] = useState("");
   const [back, setBack] = useState("");
+  const P = usePlay();
+  const [practice, setPractice] = useState(false);
+  const [shareMsg, setShareMsg] = useState("");
   const today = dayKey();
   const due = cards.filter((c) => c.due <= today).length;
+  const share = async () => {
+    setShareMsg("");
+    try {
+      const { id } = await callApi<{ id: string }>("/api/share", { kind: "cards", subjectId });
+      const url = `${window.location.origin}/s/${id}`;
+      if (navigator.share) await navigator.share({ url }).catch(() => undefined);
+      else {
+        await navigator.clipboard.writeText(url);
+        setShareMsg(P.sharing.cardsCopied);
+      }
+    } catch {
+      setShareMsg(t.aiError);
+    }
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -121,7 +141,19 @@ export function CardsTab({ subjectId, cards }: { subjectId: string; cards: Card[
         <Link href={`/review?subject=${subjectId}`} className={`btn btn-primary ${due ? "" : "pointer-events-none opacity-50"}`}>
           <Icon name="play" size={16} /> {x.cards.reviewNow}
         </Link>
+        {cards.length > 0 && (
+          <>
+            <button className="btn btn-soft" onClick={() => setPractice(true)}><Icon name="cards" size={16} /> {P.sharing.practice}</button>
+            <button className="btn btn-ghost" onClick={() => void share()}><Icon name="share" size={16} /> {P.sharing.cards}</button>
+          </>
+        )}
+        {shareMsg && <p className="t-sm t-muted w-full" role="status">{shareMsg}</p>}
       </div>
+      {practice && (
+        <Modal title={P.sharing.practice} onClose={() => setPractice(false)}>
+          <FlashDeck cards={cards.map((c) => ({ front: c.front, back: c.back }))} />
+        </Modal>
+      )}
       <form
         className="card flex flex-wrap items-end gap-3 p-5"
         onSubmit={async (e) => {
