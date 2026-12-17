@@ -144,6 +144,7 @@ const ar = {
   },
   notice: {
     plan: "تغيّرت باقتك إلى «{plan}»{until}.",
+    referral: "🎉 صديق دعوته اشترك في باقة مدفوعة، فانضافت لك {n} أيام مجانية.",
     until: " حتى {date}",
     quota: "عدّل فريق المنصة حصتك:",
     week: "وحدات الأسبوع",
@@ -194,7 +195,7 @@ const ar = {
     never: "ما دخل بعد",
     details: "التفاصيل",
     hide: "إخفاء",
-    progress: { subjects: "مواد", files: "ملفات", storage: "تخزين", cards: "بطاقات", notes: "ملخصات وملاحظات", sessions: "جلسات تركيز", minutes: "دقائق تركيز", quizzes: "اختبارات حلّها", chats: "محادثات" },
+    progress: { subjects: "مواد", files: "ملفات", storage: "تخزين", cards: "بطاقات", notes: "ملخصات وملاحظات", sessions: "جلسات تركيز", minutes: "دقائق تركيز", quizzes: "اختبارات حلّها", chats: "محادثات", phone: "الجوال", invites: "دعوات (سجّلوا / اشتركوا)" },
     quota: "تعديل حصة الطالب",
     quotaHint: "اكتب الزيادة بالموجب والنقص بالسالب، مثل 200 أو ‎-100. صفر يعني بدون تغيير، وكل الأصفار ترجعه لحدود باقته. الطالب يوصله إشعار بأي تغيير.",
     qWeek: "وحدات الأسبوع",
@@ -321,6 +322,7 @@ const en: PlansDict = {
   },
   notice: {
     plan: "Your plan changed to \"{plan}\"{until}.",
+    referral: "🎉 A friend you invited took a paid plan, so you got {n} free days.",
     until: " until {date}",
     quota: "The team changed your allowance:",
     week: "Weekly units",
@@ -371,7 +373,7 @@ const en: PlansDict = {
     never: "Not signed in yet",
     details: "Details",
     hide: "Hide",
-    progress: { subjects: "Subjects", files: "Files", storage: "Storage", cards: "Cards", notes: "Summaries and notes", sessions: "Focus sessions", minutes: "Focus minutes", quizzes: "Quizzes taken", chats: "Chats" },
+    progress: { subjects: "Subjects", files: "Files", storage: "Storage", cards: "Cards", notes: "Summaries and notes", sessions: "Focus sessions", minutes: "Focus minutes", quizzes: "Quizzes taken", chats: "Chats", phone: "Mobile", invites: "Invites (signed up / paid)" },
     quota: "Change this student's allowance",
     quotaHint: "Positive adds, negative takes away, like 200 or -100. Zero leaves it; all zeros goes back to the plan's limits. The student gets a notice of any change.",
     qWeek: "Weekly units",

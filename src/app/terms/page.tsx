@@ -47,6 +47,7 @@ const ar: LegalDoc = {
       "إذا تعذّر عليك استخدام الباقة بسبب خلل من جهتنا، فتواصل معنا خلال 7 أيام من الدفع لنعيد إليك المبلغ أو نمدّد باقتك. وفيما عدا ذلك لا تُسترد المبالغ المدفوعة بعد بدء الباقة، ما لم تنص الأنظمة على خلاف ذلك.",
       "عند انتهاء الباقة تعود إلى الباقة المجانية وتبقى بياناتك.",
       "أكواد الخصم والهدايا شخصية، ويحق لنا إلغاء أي كود استُخدم بطريقة مخالفة.",
+      "برنامج دعوة الأصدقاء: إذا سجّل صديق من رابط دعوتك خلال 3 أيام ثم اشترك في باقة مدفوعة، تُضاف إلى حسابك 7 أيام مجانية مرة واحدة عن كل صديق. ولا تُحتسب الحسابات الوهمية أو المكررة، ويحق لنا إلغاء المكافأة عند إساءة استخدام البرنامج، وتعديله أو إيقافه مع إبلاغك.",
     ] },
     { h: "8. حدود المسؤولية", p: [
       "نقدّم المنصة «كما هي» و«حسب المتاح»، دون أي ضمان بخلوّها من الأخطاء أو استمرار عملها دون انقطاع، أو بصحة نتائج الذكاء الاصطناعي أو ملاءمتها لغرضك.",
@@ -116,6 +117,7 @@ const en: LegalDoc = {
       "If you can't use your plan because of a fault on our side, contact us within 7 days of paying and we'll refund you or extend your plan. Otherwise payments are not refunded once the plan has started, unless the law says otherwise.",
       "When a plan ends you go back to the free plan and keep your data.",
       "Discount and gift codes are personal, and we may cancel a code used against these terms.",
+      "Invite a friend: if a friend signs up from your invite link within 3 days and then takes a paid plan, your account gets 7 free days, once per friend. Fake or duplicate accounts don't count; we may cancel a reward when the programme is misused, and may change or stop it after telling you.",
     ] },
     { h: "8. Limitation of liability", p: [
       "We provide the platform \"as is\" and \"as available\", without any promise that it is free of errors or always available, or that AI results are correct or fit your purpose.",

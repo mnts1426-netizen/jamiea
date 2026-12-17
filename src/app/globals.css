@@ -133,6 +133,25 @@
 }
 
 @theme inline {
+  /* One design everywhere: Tailwind's rounded-xl/2xl/3xl and text sizes follow the platform's own radius and
+     text-size settings (and the student's choices on the "مظهري" page), like the components above. */
+  --radius-xl: var(--radius-md);
+  --radius-2xl: var(--radius-lg);
+  --radius-3xl: var(--radius-lg);
+  --text-xs: var(--fs-xs);
+  --text-xs--line-height: var(--lh-xs);
+  --text-sm: var(--fs-sm);
+  --text-sm--line-height: var(--lh-sm);
+  --text-base: var(--fs-md);
+  --text-base--line-height: var(--lh-md);
+  --text-lg: var(--fs-lg);
+  --text-lg--line-height: var(--lh-lg);
+  --text-xl: var(--fs-h3);
+  --text-xl--line-height: var(--lh-h3);
+  --text-2xl: var(--fs-h2);
+  --text-2xl--line-height: var(--lh-h2);
+  --text-3xl: var(--fs-h1);
+  --text-3xl--line-height: var(--lh-h1);
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);

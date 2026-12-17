@@ -25,6 +25,7 @@ const ar: LegalDoc = {
       "لا نبيع بياناتك، ولا نستخدمها لأغراض إعلانية، ولا نشاركها مع أي طرف سوى مزوّدي الخدمة المذكورين أدناه وبالقدر اللازم لتشغيل المنصة، أو عند طلب جهة رسمية مختصة وفقًا للأنظمة.",
       "عند مشاركتك اختبارًا أو بطاقات برابط، تُحفظ نسخة من محتواها فقط دون اسمك، ويستطيع فتحها كل من لديه الرابط. وعند انضمامك إلى تحدٍّ مباشر، يظهر اسمك ونقاطك للمشاركين في ذلك التحدي فقط، ويُحذف التحدي تلقائيًّا خلال أيام من انتهائه.",
       "عند إضافتك رابط صفحة إنترنت أو فيديو يوتيوب مصدرًا، يجلب خادمنا محتوى الصفحة العام، ويحلّل Google Gemini الفيديو، ويُحفظ النص الناتج في حسابك فقط.",
+      "رقم الجوال اختياري، ويُحفظ في إعداداتك الخاصة، ولا يطّلع عليه إلا فريق المنصة للتواصل معك بشأن اشتراكك أو استرجاع حسابك. وعند تسجيل صديق من رابط دعوتك نحفظ أنه جاء عن طريقك لاحتساب مكافأتك، دون أن نطلعك على بياناته.",
     ] },
     { h: "4. أماكن حفظ البيانات والجهات التي تعالجها", p: [
       "يُحفظ الحساب والبيانات الدراسية في Google Firebase، في منطقة الدمام (me-central2).",
@@ -90,6 +91,7 @@ const en: LegalDoc = {
       "We don't sell your data, use it for ads, or share it with anyone except the service providers below, as far as needed to run the platform, or a competent authority when the law requires it.",
       "When you share a quiz or flashcards by link, we keep a copy of their content only, without your name, and anyone with the link can open it. When you join a live challenge, your name and score are shown only to the players in that challenge, and the challenge is deleted on its own within days of ending.",
       "When you add a web page or YouTube video as a source, our server fetches the public page, Google Gemini reads the video, and the resulting text is saved in your account only.",
+      "Your mobile number is optional, kept in your private settings, and seen only by the platform team to reach you about your plan or account recovery. When a friend signs up from your invite link we record that they came through you to count your reward, without showing you their details.",
     ] },
     { h: "4. Where your data is kept and who processes it", p: [
       "Your account and study data in Google Firebase, in the Dammam region (me-central2).",
