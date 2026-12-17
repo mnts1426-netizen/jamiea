@@ -115,7 +115,7 @@ export default function Login() {
   };
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-2">
+    <main className="grid min-h-screen lg:grid-cols-2">
       <section className="relative hidden flex-col justify-between overflow-hidden bg-primary p-12 text-on-primary lg:flex">
         <div className="flex items-center gap-3">
           <div className="grid size-11 place-items-center rounded-[var(--radius-md)] bg-white/15">
@@ -146,7 +146,7 @@ export default function Login() {
         </div>
         <div className="m-auto flex w-full max-w-sm flex-col gap-6 py-8">
           <div>
-            <h2 className="t-h1">{mode === "recover" ? t.recov.title : mode === "in" ? t.signIn : t.signUp}</h2>
+            <h1 className="t-h1">{mode === "recover" ? t.recov.title : mode === "in" ? t.signIn : t.signUp}</h1>
             <p className="t-md t-muted mt-1">{mode === "recover" ? t.recov.sub : mode === "in" ? t.signInSub : t.signUpSub}</p>
           </div>
           {notice && mode === "in" && <div className="alert alert-success" role="status"><Icon name="success" />{notice}</div>}
@@ -270,7 +270,7 @@ export default function Login() {
           </>)}
         </div>
       </section>
-    </div>
+    </main>
   );
 }
 

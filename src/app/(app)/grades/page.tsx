@@ -226,7 +226,7 @@ function SubjectGrades({ s, table }: { s: Subject; table: GradeRow[] }) {
               <span>{x.grades.soFar.replace("{e}", g.earned.toFixed(1)).replace("{d}", String(g.done))}</span>
               {g.left === 0 && <strong className="text-acc">{letterOf(g.earned, table)}</strong>}
             </div>
-            <Bar value={g.earned} max={g.totalWeight || 100} />
+            <Bar value={g.earned} max={g.totalWeight || 100} label={x.grades.soFar.replace("{e}", g.earned.toFixed(1)).replace("{d}", String(g.done))} />
             {g.totalWeight !== 100 && <span className="t-xs text-warm">{x.grades.weightWarn.replace("{n}", String(g.totalWeight))}</span>}
           </div>
           {g.left > 0 && (
@@ -265,7 +265,7 @@ function Attendance({ s, limit }: { s: Subject; limit: number }) {
           {Math.round(pct * 100)}%
         </span>
       </div>
-      <Bar value={pct * 100} max={limit * 100} tone={tone} />
+      <Bar value={pct * 100} max={limit * 100} tone={tone} label={s.name} />
       <p className={`t-sm ${tone === "bad" ? "font-bold text-bad" : "text-mute"}`}>
         {pct >= limit ? x.att.deprived : x.att.left.replace("{n}", String(left))}
       </p>

@@ -75,7 +75,7 @@ export default function CalendarPage() {
                   onClick={() => setPicked(d)}
                   className={`flex min-h-16 flex-col items-center gap-1 rounded-xl p-1 text-sm sm:min-h-20 ${
                     d === picked ? "bg-acc-soft ring-2 ring-acc" : "hover:bg-bg"
-                  } ${inMonth ? "" : "opacity-40"}`}
+                  } ${inMonth ? "" : "text-mute [&>span:last-child]:opacity-50"}`}
                 >
                   <span className={`flex size-7 items-center justify-center rounded-full ${d === today ? "bg-acc font-bold text-acc-ink" : ""}`}>{Number(d.slice(8))}</span>
                   <span className="flex flex-wrap justify-center gap-0.5">

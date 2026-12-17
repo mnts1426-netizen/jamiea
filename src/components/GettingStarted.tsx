@@ -68,7 +68,7 @@ export function GettingStarted() {
           <Icon name="x" size={18} />
         </button>
       </div>
-      <Bar value={doneCount} max={steps.length} tone="ok" />
+      <Bar value={doneCount} max={steps.length} tone="ok" label={`${doneCount} / ${steps.length}`} />
       {subjects.length === 0 && <TrySample />}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {steps.map((s) => (

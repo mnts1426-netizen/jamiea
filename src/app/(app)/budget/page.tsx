@@ -57,7 +57,7 @@ export default function BudgetPage() {
         <Stat label={x.budget.perDay} value={`${Math.max(0, perDay).toFixed(0)} ${x.budget.cur}`} hint={x.budget.perDayHint} />
         <Stat label={x.budget.payIn} value={daysBetween(today, next)} hint={x.budget.days} tone="warm" />
       </div>
-      <Bar value={spent} max={cfg.monthly} tone={left < 0 ? "bad" : "acc"} />
+      <Bar value={spent} max={cfg.monthly} tone={left < 0 ? "bad" : "acc"} label={x.budget.spent} />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px]">
         <div className="flex flex-col gap-4">
@@ -133,7 +133,7 @@ export default function BudgetPage() {
                         {v.toFixed(0)} {x.budget.cur}
                       </span>
                     </div>
-                    <Bar value={v} max={spent} />
+                    <Bar value={v} max={spent} label={x.budget.cats[c.key]} />
                   </div>
                 ) : null;
               })}

@@ -193,3 +193,10 @@
 - **Sign out the other devices**: the main device proves the password, the server checks the device, revokes every session and saves `signOutAt`; the page then signs in again with the same password 1.5 s later, so it stays in. Older sign-ins are refused by requireStudent, by the data rules (isActive checks auth_time against signOutAt) and sign themselves out in the page.
 - **Carried-over units**: what a week leaves unused (its allowance at the start minus what it used) is saved as a lot that lasts two months after that week ended. Requests use the week's allowance first, then saved lots, oldest first. The usage page shows the saved balance and when the oldest ends; the units help says so.
 - **Download my data** as Excel (one sheet per kind of data, right to left, written with JSZip in `src/lib/xlsx.ts`) or the full JSON copy. Not PDF: a PDF can't be reused or sorted.
+
+## 2026-12-17: Batch 13, accessibility pass and missing pages
+
+- An Arabic "page not found" page with a way home and to search, and a plain fallback page for when the whole app shell fails (the error still goes to the owner's error list).
+- robots.txt and sitemap.xml: search engines see only the welcome, sign-in and legal pages; students' pages and shared links stay out of search.
+- An automatic accessibility check (axe, WCAG 2 A/AA) on 24 pages, on a computer and a phone, in light and dark. Every finding is fixed: the closed assistant panel can no longer be reached with Tab, progress bars have names, the assistant button has a name on phones, days of other months in the calendar and locked badges no longer fade below 4.5:1 contrast, the welcome and sign-in pages have a main region and a top heading, and side panels have their own labels.
+- A "skip to content" link appears on the first Tab press, and Escape closes the assistant panel.

@@ -38,6 +38,8 @@ export default function Home() {
         </div>
       </header>
 
+      <main>
+
       {/* Hero */}
       <section className="land-hero">
         <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-4 py-14 md:py-20 lg:grid-cols-2">
@@ -125,6 +127,8 @@ export default function Home() {
           <Link href="/login" className="btn btn-lg land-cta-btn">{L.start}</Link>
         </div>
       </section>
+
+      </main>
 
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6">

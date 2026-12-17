@@ -204,7 +204,7 @@ export default function AppearancePage() {
         </div>
 
         {/* Live preview */}
-        <aside className="lg:sticky lg:top-6 lg:self-start">
+        <aside className="lg:sticky lg:top-6 lg:self-start" aria-label={L.preview}>
           <div className="flex flex-col gap-3">
             <h2 className="t-h3">{L.preview}</h2>
             <div className="card flex flex-col gap-4 p-5">

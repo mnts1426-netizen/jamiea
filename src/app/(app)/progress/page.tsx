@@ -98,7 +98,7 @@ export default function ProgressPage() {
               const on = p.earned[k];
               const [name, desc] = t.fx.badge[k];
               return (
-                <div key={k} className={`flex flex-col items-center gap-2 rounded-[var(--radius-md)] border border-border p-4 text-center ${on ? "" : "opacity-45"}`} title={desc}>
+                <div key={k} className={`flex flex-col items-center gap-2 rounded-[var(--radius-md)] border border-border p-4 text-center ${on ? "" : "border-dashed"}`} title={desc}>
                   <div className={`state-icon !size-12 ${on ? "bg-warning-bg text-warning" : "bg-surface-2 t-muted"}`}>
                     <Icon name={on ? BADGE_ICONS[k] : "lock"} size={22} />
                   </div>

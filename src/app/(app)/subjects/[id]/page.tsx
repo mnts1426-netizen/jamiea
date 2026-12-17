@@ -279,7 +279,7 @@ export default function SubjectPage() {
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
         <span className="text-sm text-mute">
-          <Link href="/subjects" className="text-acc">
+          <Link href="/subjects" className="text-acc underline underline-offset-2">
             {t.subjects}
           </Link>{" "}
           / {subject?.name}

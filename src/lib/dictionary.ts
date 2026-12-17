@@ -459,6 +459,9 @@ export const ar = {
     sub: "سجّلنا الخطأ عشان نصلحه. جرّب تحدّث الصفحة.",
     retry: "حاول مرة ثانية",
     home: "الرئيسية",
+    lost: "ما لقينا هذي الصفحة",
+    lostSub: "يمكن الرابط قديم أو فيه حرف ناقص. ارجع للرئيسية أو دوّر اللي تبيه.",
+    search: "ابحث",
   },
   inbox: {
     title: "صندوق الوارد",
@@ -979,6 +982,9 @@ export const en: Dict = {
     sub: "We logged the error so we can fix it. Try reloading the page.",
     retry: "Try again",
     home: "Home",
+    lost: "We couldn't find this page",
+    lostSub: "The link may be old or missing a letter. Go back home or search for what you need.",
+    search: "Search",
   },
   inbox: {
     title: "Inbox",

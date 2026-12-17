@@ -140,7 +140,7 @@ function UserRow({ u, isOwner, onAct, until, date, now }: { u: Row; isOwner: boo
         <span className="t-xs t-muted">{u.lastSeen ? fmt(A.lastSeen, { date: date(u.lastSeen) }) : A.never}</span>
         <div className="mt-2 flex max-w-sm flex-col gap-1">
           <span className="t-xs">{fmt(A.weekUse, { u: u.usage.week, l: u.usage.weekLimit })}</span>
-          <Bar value={u.usage.week} max={Math.max(1, u.usage.weekLimit)} tone={u.usage.week >= u.usage.weekLimit ? "bad" : "acc"} />
+          <Bar value={u.usage.week} max={Math.max(1, u.usage.weekLimit)} tone={u.usage.week >= u.usage.weekLimit ? "bad" : "acc"} label={fmt(A.weekUse, { u: u.usage.week, l: u.usage.weekLimit })} />
         </div>
         <button className="link t-xs mt-2 self-start" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? A.hide : A.details}</button>
         {open && <UserDetail u={u} locked={u.role === "admin"} onAct={onAct} />}

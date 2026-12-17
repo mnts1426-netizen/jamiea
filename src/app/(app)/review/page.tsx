@@ -180,7 +180,7 @@ function Weakness() {
                     {pct}% · {x.review.attempts.replace("{n}", String(count))}
                   </span>
                 </div>
-                <Bar value={pct ?? 0} max={100} tone={(pct ?? 0) >= 80 ? "ok" : (pct ?? 0) >= 60 ? "warm" : "bad"} />
+                <Bar value={pct ?? 0} max={100} tone={(pct ?? 0) >= 80 ? "ok" : (pct ?? 0) >= 60 ? "warm" : "bad"} label={s.name} />
               </div>
               <button className="btn btn-soft btn-sm" onClick={() => analyse(s.id)} disabled={!!busy}>
                 <Icon name="sparkle" size={16} /> {busy === s.id ? t.working : x.review.analyse}
