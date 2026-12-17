@@ -8,7 +8,7 @@ import { filePart, generate, languageName, spend } from "@/lib/server/ai";
    flashcards, a mind map, a study guide, a timed mock exam, and the weak-topics report. */
 
 const Body = z.object({
-  mode: z.enum(["flashcards", "mindmap", "guide", "mock", "weakness", "translate", "cheatsheet"]),
+  mode: z.enum(["flashcards", "mindmap", "guide", "mock", "weakness", "translate", "cheatsheet", "podcast"]),
   fileIds: z.array(z.string().min(1)).max(3).default([]),
   // Or the student's own note text instead of files.
   text: z.string().min(20).max(60_000).optional(),
@@ -34,9 +34,13 @@ const Mock = z.object({
   ),
 });
 
+const Talk = z.object({ title: z.string(), lines: z.array(z.object({ speaker: z.enum(["host", "guest"]), text: z.string() })) });
+
 const SYSTEM =
   "You are a study assistant for university students. " +
   "Use only the material given: do not add facts that are not in it.";
+
+export const maxDuration = 300;
 
 export async function POST(req: Request) {
   try {
@@ -140,6 +144,30 @@ export async function POST(req: Request) {
         maxOutputTokens: 8000,
       });
       return Response.json({ guide: text });
+    }
+
+    if (body.mode === "podcast") {
+      // An "audio overview": a short talk between two voices, read aloud in the browser.
+      const text = await generate({
+        system: SYSTEM,
+        parts: [
+          ...parts,
+          {
+            text:
+              `Write a lively 5 to 7 minute talk in ${lang} between a host and a guest who explain this material to a student. ` +
+              "The host asks the questions a student would ask; the guest explains with simple examples. " +
+              "Cover the most important ideas in order, point out common mistakes, and end with a short recap. " +
+              "Each line is one or two spoken sentences, with no Markdown, symbols or stage directions. " +
+              (body.locale === "ar" ? "Use clear, easy Modern Standard Arabic, keeping English technical terms where they are usual. " : "") +
+              "Give it a short title.",
+          },
+        ],
+        json: z.toJSONSchema(Talk),
+        maxOutputTokens: 12000,
+      });
+      const talk = Talk.safeParse(JSON.parse(text));
+      if (!talk.success) throw new HttpError(502, "talk could not be read");
+      return Response.json({ talk: { title: talk.data.title, lines: talk.data.lines.filter((l) => l.text.trim()) } });
     }
 
     if (body.mode === "guide") {

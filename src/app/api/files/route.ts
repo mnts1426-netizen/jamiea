@@ -3,7 +3,7 @@ import { adminDb, errorResponse, HttpError, requireStudent } from "@/lib/server/
 import { bucket, keyKind } from "@/lib/server/storage";
 
 import { AggregateField } from "firebase-admin/firestore";
-import { MAX_UPLOAD as MAX, UPLOAD_TYPES } from "@/lib/fileTypes";
+import { maxSize, UPLOAD_TYPES } from "@/lib/fileTypes";
 import { limitsFor } from "@/lib/limits";
 
 const Body = z.discriminatedUnion("action", [
@@ -29,7 +29,7 @@ export async function POST(req: Request) {
     const body = Body.parse(await req.json());
 
     if (body.action === "upload") {
-      if (body.size > MAX) throw new HttpError(413, "file too big");
+      if (body.size > maxSize(body.contentType)) throw new HttpError(413, "file too big");
       // Each plan has its own storage space.
       const limitMB = limitsFor(student.plan).storageMB;
       const used = (await adminDb().collection(`users/${uid}/files`).aggregate({ bytes: AggregateField.sum("size") }).get()).data().bytes ?? 0;

@@ -16,6 +16,8 @@ const Body = z.object({
   image: z.object({ data: z.string().min(1).max(2_000_000), type: z.enum(["image/jpeg", "image/png", "image/webp"]) }).optional(),
 });
 
+export const maxDuration = 300;
+
 export async function POST(req: Request) {
   try {
     const student = await requireStudent(req);

@@ -12,7 +12,7 @@ import { useTr } from "@/lib/dictionary-trust";
 type Msg = { role: "user" | "assistant"; content: string; image?: string };
 
 /** The study chat: general questions, questions answered from chosen files, and photos of problems to solve. */
-export function Chat({ subject, fileIds = [], empty }: { subject?: string; fileIds?: string[]; empty?: string }) {
+export function Chat({ subject, fileIds = [], empty, starters = [] }: { subject?: string; fileIds?: string[]; empty?: string; starters?: string[] }) {
   const { t, locale } = useI18n();
   const x = useX();
   const aiNote = useTr().aiNote;
@@ -28,8 +28,8 @@ export function Chat({ subject, fileIds = [], empty }: { subject?: string; fileI
     end.current?.scrollIntoView({ behavior: "smooth" });
   }, [msgs, busy]);
 
-  const send = async () => {
-    const text = input.trim() || (image ? x.solveThis : "");
+  const send = async (typed?: string) => {
+    const text = typed ?? (input.trim() || (image ? x.solveThis : ""));
     if (!text || busy) return;
     const next: Msg[] = [...msgs, { role: "user", content: text, image: image ? `data:${image.type};base64,${image.data}` : undefined }];
     setMsgs(next);
@@ -58,6 +58,13 @@ export function Chat({ subject, fileIds = [], empty }: { subject?: string; fileI
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
         {msgs.length === 0 && <p className="rounded-2xl bg-bg p-4 text-sm text-mute">{empty ?? t.chatEmpty}</p>}
+        {msgs.length === 0 && starters.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {starters.map((q) => (
+              <button key={q} type="button" className="btn btn-soft btn-sm" onClick={() => void send(q)} disabled={busy}>{q}</button>
+            ))}
+          </div>
+        )}
         {msgs.map((m, i) =>
           m.role === "user" ? (
             <div key={i} className="flex max-w-[85%] flex-col gap-2 self-start rounded-2xl rounded-ss-sm bg-acc px-4 py-3 text-sm text-acc-ink">
