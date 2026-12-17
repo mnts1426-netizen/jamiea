@@ -2,7 +2,7 @@ import { z } from "zod";
 import { FieldValue } from "firebase-admin/firestore";
 import type { Part } from "@google/genai";
 import { adminDb, errorResponse, HttpError, readOwnFile, requireStudent } from "@/lib/server/firebase-admin";
-import { filePart, generate, languageName, spendQuota } from "@/lib/server/ai";
+import { filePart, generate, languageName, spend } from "@/lib/server/ai";
 
 /* One route for the study tools built from a student's own files:
    flashcards, a mind map, a study guide, a timed mock exam, and the weak-topics report. */
@@ -40,7 +40,8 @@ const SYSTEM =
 
 export async function POST(req: Request) {
   try {
-    const { uid, plan } = await requireStudent(req);
+    const student = await requireStudent(req);
+    const { uid } = student;
     const body = Body.parse(await req.json());
     const lang = languageName(body.locale);
 
@@ -49,7 +50,7 @@ export async function POST(req: Request) {
       const snap = await adminDb().collection(`users/${uid}/attempts`).where("subjectId", "==", body.subjectId).limit(30).get();
       const wrong = snap.docs.flatMap((d) => (d.data().wrong as string[] | undefined) ?? []).slice(-120);
       if (!wrong.length) return Response.json({ report: "" });
-      await spendQuota(uid, plan);
+      await spend(student, "study");
       const report = await generate({
         system: SYSTEM,
         parts: [
@@ -68,7 +69,7 @@ export async function POST(req: Request) {
 
     if (!body.fileIds.length && !body.text) throw new HttpError(400, "fileIds or text required");
     if (body.text && body.mode === "mock") throw new HttpError(400, "mock exams use files");
-    await spendQuota(uid, plan);
+    await spend(student, "study");
     const files = await Promise.all(body.fileIds.map((id) => readOwnFile(uid, id)));
     const parts: Part[] = body.text ? [{ text: `<material>\n${body.text}\n</material>` }] : files.map((f) => filePart(f.contentType, f.data));
 

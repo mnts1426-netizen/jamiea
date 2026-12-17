@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { errorResponse, requireStudent } from "@/lib/server/firebase-admin";
-import { generate, languageName, spendQuota } from "@/lib/server/ai";
+import { generate, languageName, spend } from "@/lib/server/ai";
 
 /* Writing help for reports and assignments: fix language, rephrase in the student's own words, or plan a report. */
 
@@ -26,9 +26,9 @@ const TASK = {
 
 export async function POST(req: Request) {
   try {
-    const { uid, plan } = await requireStudent(req);
+    const student = await requireStudent(req);
     const body = Body.parse(await req.json());
-    await spendQuota(uid, plan);
+    await spend(student, "write");
     const text = await generate({
       system:
         "You are a careful academic writing tutor for university students. Help them write better in their own voice. " +

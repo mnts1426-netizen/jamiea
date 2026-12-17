@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Part } from "@google/genai";
 import { errorResponse, readOwnFile, requireStudent } from "@/lib/server/firebase-admin";
-import { filePart, generate, languageName, spendQuota } from "@/lib/server/ai";
+import { chatModel, filePart, generate, languageName, spend } from "@/lib/server/ai";
 
 const Body = z.object({
   messages: z
@@ -18,9 +18,10 @@ const Body = z.object({
 
 export async function POST(req: Request) {
   try {
-    const { uid, plan } = await requireStudent(req);
+    const student = await requireStudent(req);
+    const { uid } = student;
     const body = Body.parse(await req.json());
-    await spendQuota(uid, plan);
+    await spend(student, "chat");
 
     const files = await Promise.all(body.fileIds.map((id) => readOwnFile(uid, id)));
     const grounded = files.length > 0;
@@ -53,6 +54,8 @@ export async function POST(req: Request) {
         `Answer in ${languageName(body.locale)} unless the student writes in another language. Use Markdown.` +
         (body.subject ? ` The student is currently studying: ${body.subject}.` : ""),
       parts: contents,
+      // Answers from the student's files and photos need the main model; plain chat uses the plan's chat model.
+      model: grounded || body.image ? undefined : chatModel(student.plan),
     });
     return Response.json({ reply });
   } catch (e) {

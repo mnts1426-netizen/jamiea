@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminDb, errorResponse, HttpError, readOwnFile, requireStudent } from "@/lib/server/firebase-admin";
-import { filePart, generate, languageName, spendQuota } from "@/lib/server/ai";
+import { filePart, generate, languageName, spend } from "@/lib/server/ai";
 
 const Body = z.object({
   fileId: z.string().min(1),
@@ -24,9 +24,10 @@ const QuizSchema = z.object({
 
 export async function POST(req: Request) {
   try {
-    const { uid, plan } = await requireStudent(req);
+    const student = await requireStudent(req);
+    const { uid } = student;
     const body = Body.parse(await req.json());
-    await spendQuota(uid, plan);
+    await spend(student, "quiz");
     const file = await readOwnFile(uid, body.fileId);
 
     const text = await generate({

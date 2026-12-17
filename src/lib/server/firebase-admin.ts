@@ -2,6 +2,7 @@ import "server-only";
 import { cert, getApps, initializeApp, applicationDefault, type App } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
+import { effectivePlan, type PlanId } from "@/lib/limits";
 
 function adminApp(): App {
   if (getApps().length) return getApps()[0]!;
@@ -17,7 +18,8 @@ export const adminAuth = () => getAuth(adminApp());
 export const adminDb = () => getFirestore(adminApp());
 
 export class HttpError extends Error {
-  constructor(public status: number, message: string) {
+  /** data, when given, is sent back as JSON so the page can explain the error (e.g. when a limit resets). */
+  constructor(public status: number, message: string, public data?: Record<string, unknown>) {
     super(message);
   }
 }
@@ -41,8 +43,19 @@ export async function requireAdmin(req: Request): Promise<string> {
   return uid;
 }
 
+/** Checks that the caller is the owner or one of the moderators the owner added. */
+export async function requireStaff(req: Request): Promise<{ uid: string; role: "admin" | "moderator" }> {
+  const uid = await requireUser(req);
+  const role = (await adminDb().doc(`users/${uid}`).get()).data()?.role;
+  if (role !== "admin" && role !== "moderator") throw new HttpError(403, "staff only");
+  return { uid, role };
+}
+
+/** What every AI route needs to know about the student. */
+export type Student = { uid: string; plan: PlanId; createdAt?: number };
+
 /** Checks the caller's sign-in token and that the owner has activated their account. */
-export async function requireStudent(req: Request): Promise<{ uid: string; plan: string }> {
+export async function requireStudent(req: Request): Promise<Student> {
   const header = req.headers.get("authorization") ?? "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : "";
   if (!token) throw new HttpError(401, "missing token");
@@ -54,7 +67,9 @@ export async function requireStudent(req: Request): Promise<{ uid: string; plan:
   }
   const profile = (await adminDb().doc(`users/${uid}`).get()).data();
   if (profile?.status !== "approved") throw new HttpError(403, "account not active");
-  return { uid, plan: String(profile.plan ?? "free") };
+  const created = profile.createdAt as { toMillis?: () => number } | undefined;
+  // A plan or trial that has ended counts as free; the student keeps all their data.
+  return { uid, plan: effectivePlan(profile.plan, profile.planUntil), createdAt: created?.toMillis?.() };
 }
 
 /** Reads a file the student uploaded, only from inside their own folder. */
@@ -75,6 +90,7 @@ export async function readOwnFile(uid: string, fileId: string) {
 }
 
 export function errorResponse(e: unknown): Response {
+  if (e instanceof HttpError && e.data) return Response.json({ error: e.message, ...e.data }, { status: e.status });
   if (e instanceof HttpError) return new Response(e.message, { status: e.status });
   console.error(e);
   return new Response("server error", { status: 500 });

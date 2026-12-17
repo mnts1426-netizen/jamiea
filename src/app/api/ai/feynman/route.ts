@@ -2,7 +2,7 @@ import { z } from "zod";
 import { FieldValue } from "firebase-admin/firestore";
 import type { Part } from "@google/genai";
 import { adminDb, errorResponse, HttpError, readOwnFile, requireStudent } from "@/lib/server/firebase-admin";
-import { filePart, generate, languageName, spendQuota } from "@/lib/server/ai";
+import { filePart, generate, languageName, spend } from "@/lib/server/ai";
 
 /* "اشرحها بأسلوبك" (the Feynman technique): the student explains a topic in their own words,
    and the AI marks what is right, what is missing and what is wrong, then gives a simpler version. */
@@ -36,9 +36,10 @@ const AUDIENCE = {
 
 export async function POST(req: Request) {
   try {
-    const { uid, plan } = await requireStudent(req);
+    const student = await requireStudent(req);
+    const { uid } = student;
     const body = Body.parse(await req.json());
-    await spendQuota(uid, plan);
+    await spend(student, "feynman");
 
     const parts: Part[] = [];
     if (body.fileId) {

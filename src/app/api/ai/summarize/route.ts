@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { errorResponse, readOwnFile, requireStudent, adminDb, HttpError } from "@/lib/server/firebase-admin";
-import { filePart, generate, languageName, spendQuota } from "@/lib/server/ai";
+import { cachedAnswer, contentKey, filePart, generate, languageName, saveAnswer, spend } from "@/lib/server/ai";
 
 const Body = z.object({
   fileId: z.string().min(1).optional(),
@@ -17,7 +17,8 @@ const LENGTH = {
 
 export async function POST(req: Request) {
   try {
-    const { uid, plan } = await requireStudent(req);
+    const student = await requireStudent(req);
+    const { uid } = student;
     const body = Body.parse(await req.json());
     if (!body.fileId && !body.text) throw new HttpError(400, "fileId or text required");
 
@@ -26,10 +27,17 @@ export async function POST(req: Request) {
     const cached = fileRef ? (await fileRef.get()).data()?.summaries?.[`${body.locale}_${body.level}`] : undefined;
     if (cached) return Response.json({ summary: cached });
 
-    await spendQuota(uid, plan);
-    const material = body.fileId
-      ? filePart(...(await readOwnFile(uid, body.fileId).then((f) => [f.contentType, f.data] as const)))
-      : { text: `<material>\n${body.text}\n</material>` };
+    const file = body.fileId ? await readOwnFile(uid, body.fileId) : null;
+    // The same material (a shared slide deck, last year's notes) summarised for another student is reused.
+    const key = file ? `sum_${contentKey(file.data)}_${body.locale}_${body.level}` : null;
+    const shared = key ? await cachedAnswer(key) : undefined;
+    if (shared) {
+      if (fileRef) await fileRef.set({ summaries: { [`${body.locale}_${body.level}`]: shared } }, { merge: true });
+      return Response.json({ summary: shared });
+    }
+
+    await spend(student, "summary");
+    const material = file ? filePart(file.contentType, file.data) : { text: `<material>\n${body.text}\n</material>` };
 
     const summary = await generate({
       system:
@@ -39,6 +47,7 @@ export async function POST(req: Request) {
       parts: [material, { text: `Write ${LENGTH[body.level]} of this material, in ${languageName(body.locale)}.` }],
       maxOutputTokens: 32000,
     });
+    if (key) saveAnswer(key, summary);
     if (fileRef) await fileRef.set({ summaries: { [`${body.locale}_${body.level}`]: summary } }, { merge: true });
     return Response.json({ summary });
   } catch (e) {

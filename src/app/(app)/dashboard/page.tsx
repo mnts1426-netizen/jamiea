@@ -10,7 +10,7 @@ import { Onboarding } from "@/components/Onboarding";
 import { GettingStarted } from "@/components/GettingStarted";
 import { dayKey, todayKey, updateItem, useCol, type FileItem, type Lecture, type Session, type Subject, type Task } from "@/lib/data";
 import { progress } from "@/lib/points";
-import { useAiQuota } from "@/lib/quota";
+import { UsageCard } from "@/components/UsageMeters";
 import { dualShort, fromKey, gregorianLong, hijriLong } from "@/lib/dates";
 
 const minutesOf = (hhmm: string) => {
@@ -29,7 +29,6 @@ export default function Dashboard() {
   const filesCol = useCol<FileItem>("files");
   const files = filesCol.items;
   const sessions = useCol<Session>("sessions").items;
-  const quota = useAiQuota();
   const subjectName = (id?: string) => subjects.find((s) => s.id === id)?.name ?? "";
 
   const [now] = useState(() => new Date());
@@ -65,7 +64,6 @@ export default function Dashboard() {
   }, [sessions, now, locale]);
   const weekTotal = week.reduce((a, d) => a + d.h, 0);
   const maxH = Math.max(1, ...week.map((d) => d.h));
-  const left = Math.max(0, quota.limit - quota.used);
 
   const QUICK: { href: string; icon: IconName; label: string }[] = [
     { href: "/focus", icon: "clock", label: H.focus },
@@ -222,20 +220,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <div className="card flex flex-col gap-3 p-6">
-          <h2 className="t-md flex items-center gap-2 font-semibold"><Icon name="sparkle" size={18} className="text-primary" />{H.aiLeft}</h2>
-          {quota.ready ? (
-            <>
-              <span className="t-h2 tabular-nums">{fmt(H.aiLeftValue, { n: left, t: quota.limit })}</span>
-              <div className="h-2 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuemin={0} aria-valuemax={quota.limit} aria-valuenow={left} aria-label={H.aiLeft}>
-                <div className={`h-full rounded-full ${left <= 3 ? "bg-warning" : "bg-primary"}`} style={{ width: `${(left / quota.limit) * 100}%` }} />
-              </div>
-              <span className="t-xs t-muted">{H.aiReset}</span>
-            </>
-          ) : (
-            <><div className="skeleton h-8 w-32" /><div className="skeleton h-2" /></>
-          )}
-        </div>
+        <UsageCard />
       </section>
     </div>
   );

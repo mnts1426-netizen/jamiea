@@ -38,7 +38,8 @@ export function AdminInbox() {
     }
   }, []);
   useEffect(() => {
-    void load();
+    const id = setTimeout(() => void load(), 0);
+    return () => clearTimeout(id);
   }, [load]);
 
   const act = async (col: "feedback" | "errors", id: string, action: "resolve" | "delete") => {

@@ -45,7 +45,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (!loading && !user) router.replace("/login");
   }, [loading, user, router]);
 
-  const groups = visible([...NAV_GROUPS, SETTINGS_GROUP, ...(profile?.role === "admin" ? [OWNER_GROUP] : [])]);
+  // The owner sees every admin page; a moderator sees the students page only.
+  const staffGroup = profile?.role === "admin" ? [OWNER_GROUP] : profile?.role === "moderator" ? [{ ...OWNER_GROUP, items: OWNER_GROUP.items.filter((i) => i.key === "admin") }] : [];
+  const groups = visible([...NAV_GROUPS, SETTINGS_GROUP, ...staffGroup]);
   const isActive = (i: NavItem) => path === i.href || path.startsWith(`${i.href}/`);
   const label = (i: NavItem) => x.nav[i.key as keyof typeof x.nav] ?? i.key;
   const fold = (key: string) => {

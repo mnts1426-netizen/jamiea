@@ -35,12 +35,12 @@ export function Recorder({ subjectId, onDone }: { subjectId: string; onDone: () 
   }, [state]);
   useEffect(() => () => stream.current?.getTracks().forEach((tr) => tr.stop()), []);
 
-  const transcribe = (blob: Blob) => {
+  const transcribe = (blob: Blob, seconds: number) => {
     setPending((n) => n + 1);
     queue.current = queue.current.then(async () => {
       try {
         const data = await blobToBase64(blob);
-        const { text } = await callAI<{ text: string }>("transcribe", { data, type: blob.type || "audio/webm", locale });
+        const { text } = await callAI<{ text: string }>("transcribe", { data, type: blob.type || "audio/webm", locale, seconds: Math.round(seconds) });
         texts.current = [...texts.current, text];
         setParts(texts.current);
       } catch {
@@ -57,7 +57,11 @@ export function Recorder({ subjectId, onDone }: { subjectId: string; onDone: () 
     const r = new MediaRecorder(stream.current, { mimeType: type, audioBitsPerSecond: 24000 });
     const chunks: Blob[] = [];
     r.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-    r.onstop = () => transcribe(new Blob(chunks, { type: r.mimeType }));
+    let began = 0;
+    r.onstart = () => {
+      began = performance.now();
+    };
+    r.onstop = () => transcribe(new Blob(chunks, { type: r.mimeType }), began ? (performance.now() - began) / 1000 : 0);
     r.start();
     rec.current = r;
     setTimeout(() => {
