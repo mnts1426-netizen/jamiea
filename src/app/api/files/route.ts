@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { adminDb, errorResponse, HttpError, requireStudent } from "@/lib/server/firebase-admin";
-import { bucket } from "@/lib/server/storage";
+import { bucket, keyKind } from "@/lib/server/storage";
 
 import { MAX_UPLOAD as MAX, UPLOAD_TYPES } from "@/lib/fileTypes";
 
@@ -31,7 +31,7 @@ export async function POST(req: Request) {
       const path = `users/${uid}/${Date.now()}-${safe}`;
       const { data, error } = await bucket().createSignedUploadUrl(path);
       if (error || !data) {
-        console.error("upload link failed:", error?.name, error?.message);
+        console.error("upload link failed:", error?.name, error?.message, keyKind());
         throw new HttpError(502, "storage unavailable");
       }
       return Response.json({ path, token: data.token });
