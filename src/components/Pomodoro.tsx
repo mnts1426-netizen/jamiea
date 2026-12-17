@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { askNotifications, notify } from "@/lib/device";
 import { useI18n } from "@/components/Providers";
 import { addItem, todayKey } from "@/lib/data";
 import { AmbientPicker } from "@/components/AmbientPicker";
@@ -32,9 +33,7 @@ export function Pomodoro() {
       // A phase ended: record focus time, notify the device, switch phase.
       const finishedFocus = s.phase === "focus";
       if (finishedFocus) void addItem("sessions", { minutes: 25, day: todayKey() });
-      if ("Notification" in window && Notification.permission === "granted") {
-        new Notification(finishedFocus ? s.labels.brk : s.labels.focus);
-      }
+      void notify(finishedFocus ? s.labels.brk : s.labels.focus, undefined, "/focus");
       s.phase = finishedFocus ? "break" : "focus";
       s.left = finishedFocus ? BREAK : FOCUS;
       setPhase(s.phase);
@@ -45,7 +44,7 @@ export function Pomodoro() {
   }, [running]);
 
   const start = () => {
-    if ("Notification" in window && Notification.permission === "default") void Notification.requestPermission();
+    void askNotifications();
     setRunning(!running);
   };
 

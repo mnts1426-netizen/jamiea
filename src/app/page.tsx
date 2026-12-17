@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAuth, useI18n } from "@/components/Providers";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Icon, type IconName } from "@/components/Icon";
+import { AppWindow, LookShowcase, PhoneShowcase } from "@/components/LandingShots";
 
 /* The intro page for visitors. A signed-in student goes straight to their dashboard. */
 export default function Home() {
@@ -19,15 +20,15 @@ export default function Home() {
   }, [user, loading, router]);
 
   return (
-    <div className="land min-h-screen">
-      <header className="sticky top-0 z-30 border-b border-border bg-[color-mix(in_srgb,var(--bg)_80%,transparent)] backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4">
+    <div className="land min-h-dvh">
+      <header className="land-header safe-top sticky top-0 z-30 border-b border-border bg-[color-mix(in_srgb,var(--bg)_80%,transparent)] backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:gap-3">
           <Link href="/" className="flex min-w-0 items-center gap-2">
             <span className="grid size-9 shrink-0 place-items-center rounded-md bg-primary font-bold text-on-primary">م</span>
             <strong className="t-md truncate">{t.appName}</strong>
           </Link>
           <div className="ms-auto flex shrink-0 items-center gap-1">
-            <button className="btn btn-ghost btn-icon" onClick={() => setLocale(locale === "ar" ? "en" : "ar")} aria-label={t.language} title={t.language}>
+            <button className="btn btn-ghost btn-icon max-[379px]:hidden" onClick={() => setLocale(locale === "ar" ? "en" : "ar")} aria-label={t.language} title={t.language}>
               <Icon name="globe" size={18} />
             </button>
             <ThemeToggle />
@@ -39,7 +40,7 @@ export default function Home() {
 
       {/* Hero */}
       <section className="land-hero">
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 md:py-20 lg:grid-cols-2">
+        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-4 py-14 md:py-20 lg:grid-cols-2">
           <div className="flex flex-col items-start gap-5">
             <span className="badge badge-primary"><Icon name="sparkle" size={14} />{L.heroTag}</span>
             <h1 className="t-display text-balance">{L.heroTitle}</h1>
@@ -50,7 +51,7 @@ export default function Home() {
             </div>
             <p className="t-sm t-muted flex items-center gap-2"><Icon name="lock" size={16} />{L.heroNote}</p>
           </div>
-          <Mockup />
+          <AppWindow />
         </div>
       </section>
 
@@ -67,6 +68,9 @@ export default function Home() {
           ))}
         </div>
       </section>
+
+      <LookShowcase />
+      <PhoneShowcase />
 
       {/* Steps */}
       <section className="mx-auto max-w-6xl px-4 py-14">
@@ -131,44 +135,6 @@ export default function Home() {
           </nav>
         </div>
       </footer>
-    </div>
-  );
-}
-
-/** A small picture of the app built from real components, so it follows the theme and the student's look. */
-function Mockup() {
-  const { t } = useI18n();
-  const L = t.land;
-  return (
-    <div className="relative mx-auto w-full max-w-md" aria-hidden>
-      <div className="card flex flex-col gap-4 p-5 shadow-lg">
-        <div className="flex items-center justify-between">
-          <strong className="t-lg">{L.mockGreeting} 👋</strong>
-          <span className="badge badge-warning"><Icon name="flame" size={14} />{L.mockStreak}</span>
-        </div>
-        <div className="flex items-center gap-4 rounded-md bg-surface-2 p-4">
-          <div className="relative grid size-20 shrink-0 place-items-center">
-            <svg viewBox="0 0 80 80" className="absolute inset-0 -rotate-90">
-              <circle cx="40" cy="40" r="34" fill="none" stroke="var(--border)" strokeWidth="7" />
-              <circle cx="40" cy="40" r="34" fill="none" stroke="var(--primary)" strokeWidth="7" strokeLinecap="round" strokeDasharray="213.6" strokeDashoffset="70" />
-            </svg>
-            <span className="t-md font-bold tabular-nums">17:42</span>
-          </div>
-          <div className="flex flex-col gap-1">
-            <span className="t-sm t-muted">{L.mockFocus}</span>
-            <div className="flex gap-1">{[0, 1, 2, 3].map((i) => <span key={i} className={`h-1.5 w-6 rounded-full ${i < 2 ? "bg-primary" : "bg-border"}`} />)}</div>
-          </div>
-        </div>
-        <div className="flex flex-col gap-2">
-          <span className="t-sm t-muted">{L.mockQuiz}</span>
-          <p className="t-md font-semibold">{L.mockQ}</p>
-          <div className="flex items-center gap-2 rounded-md border border-success bg-success-bg px-3 py-2 t-sm text-success"><Icon name="success" size={16} />{L.mockA}</div>
-        </div>
-      </div>
-      <div className="card absolute -bottom-6 -start-4 hidden items-center gap-2 px-4 py-3 shadow-md sm:flex">
-        <Icon name="star" size={18} className="text-primary" />
-        <span className="t-sm font-semibold tabular-nums">+25</span>
-      </div>
     </div>
   );
 }

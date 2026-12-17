@@ -13,6 +13,8 @@ import { PrefsSync } from "@/lib/prefs";
 import { useX } from "@/lib/dictionary-extra";
 import { NAV_GROUPS, OWNER_GROUP, PHONE_BAR, SETTINGS_GROUP, visible, type NavItem } from "@/lib/nav";
 import { AssistantPanel } from "@/components/AssistantPanel";
+import { InstallHint } from "@/components/DeviceHints";
+import { useM } from "@/lib/dictionary-mobile";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { user, profile, loading } = useAuth();
@@ -25,11 +27,17 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [more, setMore] = useState(false);
+  const mm = useM().menu;
+  // Menu sections the student folded away, so the long list of tools stays short.
+  const [folded, setFolded] = useState<string[]>([]);
 
   // Restore the collapsed menu after hydration, and make the site installable and usable offline.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setCollapsed(localStorage.getItem("navCollapsed") === "1");
+    try {
+      setFolded(JSON.parse(localStorage.getItem("navFolded") ?? "null") ?? ["plan", "progress"]);
+    } catch {}
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") void navigator.serviceWorker.register("/sw.js").catch(() => undefined);
   }, []);
 
@@ -40,6 +48,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const groups = visible([...NAV_GROUPS, SETTINGS_GROUP, ...(profile?.role === "admin" ? [OWNER_GROUP] : [])]);
   const isActive = (i: NavItem) => path === i.href || path.startsWith(`${i.href}/`);
   const label = (i: NavItem) => x.nav[i.key as keyof typeof x.nav] ?? i.key;
+  const fold = (key: string) => {
+    const next = folded.includes(key) ? folded.filter((k) => k !== key) : [...folded, key];
+    setFolded(next);
+    localStorage.setItem("navFolded", JSON.stringify(next));
+  };
   const phoneItems = PHONE_BAR.map((k) => groups.flatMap((g) => g.items).find((i) => i.key === k)).filter(Boolean) as NavItem[];
 
   if (!firebaseConfigured) return <Centered title={t.notConfigured} />;
@@ -54,9 +67,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     );
 
   return (
-    <div className="flex min-h-screen overflow-x-clip">
+    <div className="flex min-h-dvh overflow-x-clip">
       <aside
-        className={`sticky top-0 hidden h-screen shrink-0 flex-col gap-5 border-e border-line bg-card px-3 py-6 md:flex ${
+        className={`sticky top-0 hidden h-dvh shrink-0 flex-col gap-5 border-e border-line bg-card px-3 py-6 md:flex ${
           collapsed ? "w-[76px] items-center" : "w-[264px]"
         }`}
       >
@@ -76,15 +89,27 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
         </div>
         <nav className="-mx-1 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-1" aria-label={x.menu}>
-          {groups.map((g) => (
+          {groups.map((g) => {
+            // A folded section still shows the page the student is on.
+            const isFolded = !collapsed && g.key !== "main" && folded.includes(g.key);
+            const items = isFolded ? g.items.filter(isActive) : g.items;
+            return (
             <div key={g.key} className="flex flex-col gap-0.5">
               {g.key !== "main" &&
                 (collapsed ? (
                   <hr className="mx-3 mb-1 border-line" />
                 ) : (
-                  <span className="px-3 pb-0.5 text-[11px] font-semibold tracking-wide text-mute">{x.sections[g.key]}</span>
+                  <button
+                    className="flex items-center gap-1 rounded-md px-3 pb-0.5 text-start text-[11px] font-semibold tracking-wide text-mute hover:text-ink"
+                    onClick={() => fold(g.key)}
+                    aria-expanded={!isFolded}
+                    aria-label={mm.toggle.replace("{name}", x.sections[g.key])}
+                  >
+                    <span className="flex-1">{x.sections[g.key]}</span>
+                    <Icon name="chevronDown" size={14} className={`transition-transform ${isFolded ? "ltr:-rotate-90 rtl:rotate-90" : ""}`} />
+                  </button>
                 ))}
-              {g.items.map((i) => {
+              {items.map((i) => {
                 const active = isActive(i);
                 return (
                   <Link
@@ -104,7 +129,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                 );
               })}
             </div>
-          ))}
+            );
+          })}
         </nav>
         <div className="flex flex-col gap-1 border-t border-line pt-3">
           <button
@@ -130,8 +156,21 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-3 px-4 pt-5 md:px-8">
-          <label className="flex h-12 min-w-0 max-w-md flex-1 items-center gap-2 rounded-2xl border border-line bg-card px-4">
+        <header className="flex items-center gap-2 px-4 pt-[calc(16px+env(safe-area-inset-top))] md:gap-3 md:px-8 md:pt-5">
+          {/* Phones have no side menu: show the student's own logo and university here. */}
+          <Link href="/dashboard" className="flex min-w-0 flex-1 items-center gap-2 md:hidden">
+            {look.logo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={look.logo} alt="" className="size-9 shrink-0 rounded-xl object-contain" />
+            ) : (
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-acc font-bold text-acc-ink">م</span>
+            )}
+            <strong className="truncate text-sm">{look.university || t.appName}</strong>
+          </Link>
+          <Link href="/search" className="btn btn-ghost !px-3 md:hidden" aria-label={t.searchPlaceholder}>
+            <Icon name="search" size={18} />
+          </Link>
+          <label className="hidden h-12 min-w-0 max-w-md flex-1 items-center gap-2 rounded-2xl border border-line bg-card px-4 md:flex">
             <Icon name="search" size={18} className="text-mute" />
             <input
               aria-label={t.searchPlaceholder}
@@ -143,7 +182,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               }}
             />
           </label>
-          <div className="ms-auto flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2 md:ms-auto">
             <button className="btn btn-ghost !px-3" onClick={() => setLocale(locale === "ar" ? "en" : "ar")} aria-label={t.language}>
               <Icon name="globe" size={18} />
               <span className="hidden sm:inline">{t.language}</span>
@@ -157,16 +196,17 @@ export function AppShell({ children }: { children: ReactNode }) {
             </button>
           </div>
         </header>
-        <main className="flex-1 px-4 pb-28 pt-6 md:px-8 md:pb-10">{children}</main>
+        <main className="phone-main flex-1 px-4 pt-6 md:px-8">{children}</main>
       </div>
 
       <AssistantPanel open={assistantOpen} onClose={() => setAssistantOpen(false)} />
 
       <Reminders />
+      <InstallHint />
       <PrefsSync />
 
       {/* Phone navigation: four main pages, and "More" for the full grouped menu. */}
-      <nav className="fixed inset-x-3 bottom-4 z-30 flex h-16 items-center justify-around rounded-2xl border border-line bg-card shadow-lg md:hidden" aria-label={x.menu}>
+      <nav className="phone-bar fixed inset-x-3 z-30 flex h-16 items-center justify-around rounded-2xl border border-line bg-card shadow-lg md:hidden" aria-label={x.menu}>
         {phoneItems.map((i) => (
           <Link
             key={i.key}
@@ -184,7 +224,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </nav>
       {more && (
         <div className="fixed inset-0 z-40 flex items-end bg-black/40 md:hidden" onClick={() => setMore(false)}>
-          <div className="max-h-[80vh] w-full overflow-y-auto rounded-t-3xl bg-card p-5 pb-8" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={x.menu}>
+          <div className="sheet-pad max-h-[85dvh] w-full overflow-y-auto rounded-t-3xl bg-card p-5" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={x.menu}>
             <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-line" />
             {groups.map((g) => (
               <section key={g.key} className="mb-4">
@@ -218,7 +258,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 function Centered({ title, sub, spinner, children }: { title: string; sub?: string; spinner?: boolean; children?: ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
       {spinner && <div className="size-10 animate-spin rounded-full border-4 border-acc-soft border-t-acc" />}
       {title && <h1 className="text-2xl font-bold">{title}</h1>}
       {sub && <p className="max-w-md text-mute">{sub}</p>}

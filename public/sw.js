@@ -1,6 +1,6 @@
 /* Offline support: pages are fetched from the network first and kept for when there is no connection;
    the site's built files are served from the cache. API calls and other sites are never cached. */
-const CACHE = "jamiea-v1";
+const CACHE = "jamiea-v2";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => {
@@ -37,5 +37,22 @@ self.addEventListener("fetch", (e) => {
         return res;
       })
       .catch(() => caches.match(req).then((hit) => hit || caches.match("/dashboard"))),
+  );
+});
+
+/* Tapping a notification opens the page it is about, reusing an open tab when there is one. */
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || "/dashboard";
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const c of list) {
+        if (new URL(c.url).origin === self.location.origin && "focus" in c) {
+          c.navigate(url).catch(() => undefined);
+          return c.focus();
+        }
+      }
+      return self.clients.openWindow(url);
+    }),
   );
 });

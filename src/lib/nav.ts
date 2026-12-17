@@ -12,6 +12,9 @@ export const NAV_GROUPS: NavGroup[] = [
     key: "study",
     items: [
       { key: "subjects", href: "/subjects", icon: "book" },
+      { key: "myFiles", href: "/my/files", icon: "file" },
+      { key: "mySummaries", href: "/my/summaries", icon: "note" },
+      { key: "myQuizzes", href: "/my/quizzes", icon: "check" },
       { key: "review", href: "/review", icon: "cards" },
       { key: "assistant", href: "/assistant", icon: "sparkle" },
       { key: "writing", href: "/writing", icon: "edit" },
@@ -40,8 +43,9 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     key: "community",
     items: [
-      { key: "groups", href: "/groups", icon: "users" },
-      { key: "library", href: "/library", icon: "library" },
+      // Hidden for now at the owner's request; the pages stay in the code.
+      { key: "groups", href: "/groups", icon: "users", ready: false },
+      { key: "library", href: "/library", icon: "library", ready: false },
     ],
   },
 ];

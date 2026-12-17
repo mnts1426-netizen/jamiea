@@ -6,7 +6,6 @@ import { Icon } from "@/components/Icon";
 import { Bar } from "@/components/ui";
 import { useCol, type FileItem, type Lecture, type Subject } from "@/lib/data";
 import type { Card } from "@/lib/study";
-import { useMyGroups } from "@/lib/groups";
 import { useX } from "@/lib/dictionary-extra";
 
 type InstallEvent = Event & { prompt: () => Promise<void> };
@@ -18,7 +17,6 @@ export function GettingStarted() {
   const lectures = useCol<Lecture>("lectures").items;
   const files = useCol<FileItem>("files").items;
   const cards = useCol<Card>("cards").items;
-  const groups = useMyGroups();
   const [hidden, setHidden] = useState(true);
   const [notif, setNotif] = useState(false);
   const [install, setInstall] = useState<InstallEvent | null>(null);
@@ -44,7 +42,6 @@ export function GettingStarted() {
     { done: files.length > 0, label: x.start.file, href: subjects[0] ? `/subjects/${subjects[0].id}` : "/subjects" },
     { done: cards.length > 0, label: x.start.cards, href: subjects[0] ? `/subjects/${subjects[0].id}` : "/subjects" },
     { done: notif, label: x.start.notif, href: "/calendar" },
-    { done: groups.length > 0, label: x.start.group, href: "/groups" },
   ];
   const doneCount = steps.filter((s) => s.done).length;
   if (hidden || doneCount === steps.length) return null;

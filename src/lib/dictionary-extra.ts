@@ -22,6 +22,9 @@ const ar = {
   nav: {
     home: "الرئيسية",
     subjects: "موادي",
+    myFiles: "ملفاتي",
+    mySummaries: "ملخصاتي",
+    myQuizzes: "اختباراتي",
     review: "المراجعة",
     assistant: "المساعد الذكي",
     feynman: "وضع فاينمان",
@@ -475,6 +478,9 @@ const en: ExtraDict = {
   nav: {
     home: "Home",
     subjects: "My subjects",
+    myFiles: "My files",
+    mySummaries: "My summaries",
+    myQuizzes: "My quizzes",
     review: "Review",
     assistant: "AI assistant",
     feynman: "Feynman mode",
