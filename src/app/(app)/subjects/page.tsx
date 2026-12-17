@@ -7,6 +7,7 @@ import { useI18n } from "@/components/Providers";
 import { Icon } from "@/components/Icon";
 import { CategoryChip } from "@/components/CategoryChip";
 import { addItem, useCol, type FileItem, type Subject } from "@/lib/data";
+import { TrySample } from "@/components/Sample";
 
 export default function SubjectsPage() {
   return (
@@ -89,6 +90,7 @@ function Subjects() {
           <button className="btn btn-primary" onClick={() => setAdding(true)}>
             {t.addSubject}
           </button>
+          <TrySample />
         </div>
       )}
 

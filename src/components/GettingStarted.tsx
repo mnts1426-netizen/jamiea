@@ -7,6 +7,7 @@ import { Bar } from "@/components/ui";
 import { useCol, type FileItem, type Lecture, type Subject } from "@/lib/data";
 import type { Card } from "@/lib/study";
 import { useX } from "@/lib/dictionary-extra";
+import { TrySample } from "@/components/Sample";
 
 type InstallEvent = Event & { prompt: () => Promise<void> };
 
@@ -68,6 +69,7 @@ export function GettingStarted() {
         </button>
       </div>
       <Bar value={doneCount} max={steps.length} tone="ok" />
+      {subjects.length === 0 && <TrySample />}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {steps.map((s) => (
           <Link key={s.label} href={s.href} className={`flex min-h-12 items-center gap-3 rounded-xl border px-3 text-sm ${s.done ? "border-ok bg-ok-soft text-ok" : "border-line hover:border-acc"}`}>

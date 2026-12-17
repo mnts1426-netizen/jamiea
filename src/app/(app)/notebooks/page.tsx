@@ -9,6 +9,7 @@ import { useAuth, useI18n } from "@/components/Providers";
 import { Icon } from "@/components/Icon";
 import { useCol, type FileItem, type Subject } from "@/lib/data";
 import { createNotebook, deleteNotebook, type Notebook, type Paper } from "@/lib/notebooks";
+import { trapFocus } from "@/components/Modal";
 
 export default function NotebooksPage() {
   const { t, fmt } = useI18n();
@@ -114,7 +115,7 @@ export default function NotebooksPage() {
 
       {dialog && (
         <div className="overlay" onClick={() => !busy && setDialog("")}>
-          <div className="modal" role="dialog" aria-modal="true" aria-labelledby="nb-title" onClick={(e) => e.stopPropagation()}>
+          <div className="modal" role="dialog" aria-modal="true" aria-labelledby="nb-title" ref={trapFocus} tabIndex={-1} onClick={(e) => e.stopPropagation()}>
             <div className="border-b border-border p-5"><h3 id="nb-title" className="t-h3">{dialog === "pdf" ? N.annotate : N.new}</h3></div>
             <div className="flex flex-col gap-4 p-5">
               {dialog === "pdf" ? (

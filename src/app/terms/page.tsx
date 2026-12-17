@@ -40,6 +40,8 @@ const ar: LegalDoc = {
     ] },
     { h: "7. الباقات والحدود والدفع", p: [
       "تتوفر باقة مجانية وباقات مدفوعة، ولكل باقة حدود لطلبات الذكاء الاصطناعي (حد يتجدد كل 5 ساعات وحد أسبوعي)، ولدقائق الصوت، ولمساحة التخزين. وتفاصيلها في صفحة «الباقات» وقد تتغير، ونبلغك قبل أي تغيير يقلّل حدود باقة دفعت ثمنها.",
+      "يمكنك متابعة استهلاكك وما تبقّى من حدودك في أي وقت من صفحة «استهلاكي».",
+      "قد نعدّل حدود حساب بعينه بالزيادة (مكافأةً أو تعويضًا) أو بالنقصان (عند إساءة الاستخدام أو مخالفة هذه الشروط)، ونبلغك بأي تعديل على حسابك داخل المنصة.",
       "تُمنح التجربة المجانية للباقة المدفوعة مرة واحدة لكل شخص وجهاز.",
       "الأسعار بالريال السعودي، والسعر بالدولار للإيضاح فقط. ويبدأ الاشتراك بعد تأكيد استلام الدفع.",
       "إذا تعذّر عليك استخدام الباقة بسبب خلل من جهتنا، فتواصل معنا خلال 7 أيام من الدفع لنعيد إليك المبلغ أو نمدّد باقتك. وفيما عدا ذلك لا تُسترد المبالغ المدفوعة بعد بدء الباقة، ما لم تنص الأنظمة على خلاف ذلك.",
@@ -107,6 +109,8 @@ const en: LegalDoc = {
     ] },
     { h: "7. Plans, limits and payment", p: [
       "There is a free plan and paid plans. Each plan has limits on AI requests (one that renews every 5 hours and a weekly one), audio minutes and storage. The details are on the \"Plans\" page and may change; we'll tell you before any change that lowers the limits of a plan you paid for.",
+      "You can follow your usage and what is left of your limits at any time on the \"My usage\" page.",
+      "We may change a specific account's limits up (as a reward or to make up for a problem) or down (for misuse or breaking these terms), and we tell you inside the platform about any change to your account.",
       "The paid plan's free trial is once per person and device.",
       "Prices are in Saudi riyals; the dollar price is shown for reference only. A subscription starts once we confirm the payment arrived.",
       "If you can't use your plan because of a fault on our side, contact us within 7 days of paying and we'll refund you or extend your plan. Otherwise payments are not refunded once the plan has started, unless the law says otherwise.",

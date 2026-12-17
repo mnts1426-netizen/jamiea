@@ -33,6 +33,7 @@ const ar = {
     iosTip: "نصيحة للآيفون: فعّل وضع «التركيز» أو «عدم الإزعاج» من مركز التحكم، لأن ملء الشاشة غير متاح في Safari على الآيفون.",
   },
   menu: { show: "عرض الكل", hide: "إخفاء", toggle: "إظهار أو إخفاء {name}" },
+  offline: "أنت بدون إنترنت. ملخصاتك وبطاقاتك وموادك اللي فتحتها قبل تشتغل عادي، والمساعد ورفع الملفات يرجعون لما يرجع الاتصال.",
   zoom: { in: "تكبير", out: "تصغير", fit: "ملاءمة الشاشة" },
   mine: {
     files: "ملفاتي",
@@ -104,6 +105,7 @@ const en: MobileDict = {
     iosTip: "iPhone tip: turn on Focus or Do Not Disturb in Control Centre; Safari on iPhone can't go full screen.",
   },
   menu: { show: "Show all", hide: "Hide", toggle: "Show or hide {name}" },
+  offline: "You're offline. Summaries, cards and subjects you've opened before still work; the assistant and uploads come back with the connection.",
   zoom: { in: "Zoom in", out: "Zoom out", fit: "Fit to screen" },
   mine: {
     files: "My files",

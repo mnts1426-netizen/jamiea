@@ -14,6 +14,10 @@ const Body = z.object({
   fileIds: z.array(z.string().min(1)).max(3).default([]),
   // A photo with the last message, such as a problem to solve step by step (shrunk in the browser).
   image: z.object({ data: z.string().min(1).max(2_000_000), type: z.enum(["image/jpeg", "image/png", "image/webp"]) }).optional(),
+  // A PDF or text file picked from the device for this chat only (not saved), kept under Vercel's 4.5 MB body limit.
+  doc: z
+    .object({ data: z.string().min(1).max(4_300_000), type: z.enum(["application/pdf", "text/plain"]), name: z.string().max(200) })
+    .optional(),
   /** Send the answer as plain text while it is written, instead of one JSON reply at the end. */
   stream: z.boolean().default(false),
 });
@@ -28,16 +32,18 @@ export async function POST(req: Request) {
     await spend(student, "chat");
 
     const files = await Promise.all(body.fileIds.map((id) => readOwnFile(uid, id)));
-    const grounded = files.length > 0;
+    const grounded = files.length > 0 || !!body.doc;
     const contents = body.messages.map((m) => ({
       role: m.role === "assistant" ? ("model" as const) : ("user" as const),
       parts: [{ text: m.content }] as Part[],
     }));
     const first = contents[0]!;
     if (grounded) {
+      const names = [...files.map((f) => String(f.meta.name)), ...(body.doc ? [body.doc.name] : [])];
       first.parts = [
         ...files.map((f) => filePart(f.contentType, f.data)),
-        { text: `The files above are: ${files.map((f, i) => `[${i + 1}] ${String(f.meta.name)}`).join(", ")}` },
+        ...(body.doc ? [{ inlineData: { mimeType: body.doc.type, data: body.doc.data } }] : []),
+        { text: `The files above are: ${names.map((n, i) => `[${i + 1}] ${n}`).join(", ")}` },
         ...first.parts,
       ];
     }

@@ -23,6 +23,8 @@ export type GradeItem = { name: string; weight: number; score?: number; max: num
 export type Subject = {
   id: string;
   name: string;
+  /** The ready-made sample subject (src/lib/sample.ts). */
+  sample?: boolean;
   code?: string;
   /** Grades and attendance (the "Grades" page). */
   credits?: number;

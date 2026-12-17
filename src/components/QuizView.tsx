@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useI18n } from "@/components/Providers";
 import type { QuizQuestion } from "@/lib/data";
+import { MathText } from "@/components/Markdown";
 
 /** onCheck runs once when the student checks their answers, with the questions they got wrong. */
 export function QuizView({ questions, onCheck }: { questions: QuizQuestion[]; onCheck?: (score: number, wrong: string[]) => void }) {
@@ -19,7 +20,7 @@ export function QuizView({ questions, onCheck }: { questions: QuizQuestion[]; on
       {questions.map((q, i) => (
         <fieldset key={i} className="flex flex-col gap-2">
           <legend className="mb-2 font-semibold">
-            {i + 1}. {q.question}
+            {i + 1}. <MathText>{q.question}</MathText>
           </legend>
           {q.options.map((opt, j) => {
             const state = !checked ? "" : j === q.answer ? "border-ok bg-ok-soft" : picked[i] === j ? "border-bad bg-bad-soft" : "";
@@ -33,14 +34,14 @@ export function QuizView({ questions, onCheck }: { questions: QuizQuestion[]; on
                   onChange={() => setPicked({ ...picked, [i]: j })}
                   className="accent-[var(--acc)]"
                 />
-                {opt}
+                <MathText>{opt}</MathText>
               </label>
             );
           })}
           {checked && (
             <p className="rounded-xl bg-bg p-3 text-sm text-mute">
               <strong className="text-ink">{t.explanation}: </strong>
-              {q.explanation}
+              <MathText>{q.explanation}</MathText>
             </p>
           )}
         </fieldset>

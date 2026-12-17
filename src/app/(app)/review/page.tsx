@@ -11,6 +11,7 @@ import { callAI, updateItem, useCol, type Subject } from "@/lib/data";
 import { dayKey, schedule, type Attempt, type Card, type Rating } from "@/lib/study";
 import { bump } from "@/lib/activity";
 import { useX } from "@/lib/dictionary-extra";
+import { MathText } from "@/components/Markdown";
 
 export default function ReviewPage() {
   return (
@@ -104,7 +105,7 @@ function CardsReview({ initialSubject }: { initialSubject: string }) {
             aria-label={x.review.flip}
           >
             <span className="t-xs font-semibold text-mute">{flipped ? x.cards.back : x.cards.front}</span>
-            <strong className="t-h2">{flipped ? card.back : card.front}</strong>
+            <strong className="t-h2"><MathText>{flipped ? card.back : card.front}</MathText></strong>
             {!flipped && <span className="t-sm text-acc">{x.review.tapToFlip}</span>}
           </button>
           {flipped ? (

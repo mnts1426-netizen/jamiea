@@ -351,6 +351,15 @@ const ar = {
     sent: "تم الإبلاغ",
     why: "وش المشكلة؟ (حقوق نشر، محتوى مسيء، ملف خاطئ...)",
   },
+  sample: {
+    try: "جرّب بمادة تجريبية",
+    tryHint: "نضيف لك مادة جاهزة فيها ملخص وبطاقات واختبار ومهام، عشان تشوف كل شي قبل ما تضيف موادك.",
+    adding: "نجهّز المادة…",
+    banner: "هذي مادة تجريبية عشان تتعرّف على المنصة. لما تخلص منها احذفها بضغطة.",
+    remove: "احذف المادة التجريبية",
+    removing: "نحذف…",
+    error: "ما قدرنا نكمل. تأكد من اتصالك وجرّب مرة ثانية.",
+  },
   start: {
     title: "ابدأ هنا: جهّز منصتك",
     progress: "{d} من {t} خطوات",
@@ -802,6 +811,15 @@ const en: ExtraDict = {
     report: "Report",
     sent: "Reported",
     why: "What's wrong? (copyright, offensive content, wrong file...)",
+  },
+  sample: {
+    try: "Try a sample subject",
+    tryHint: "We add a ready-made subject with a summary, flashcards, a quiz and tasks, so you can see everything before adding your own.",
+    adding: "Setting it up…",
+    banner: "This is a sample subject to show you around. Remove it in one tap when you're done.",
+    remove: "Remove the sample subject",
+    removing: "Removing…",
+    error: "We couldn't finish. Check your connection and try again.",
   },
   start: {
     title: "Start here: set up your hub",

@@ -5,10 +5,25 @@ import { serverTimestamp } from "firebase/firestore";
 import { useI18n } from "@/components/Providers";
 import { Icon } from "@/components/Icon";
 import { Markdown } from "@/components/Markdown";
-import { addItem, streamChat, updateItem } from "@/lib/data";
+import { Modal } from "@/components/Modal";
+import { FilePicker } from "@/components/SubjectExtras";
+import { addItem, streamChat, updateItem, useCol, type FileItem } from "@/lib/data";
+import { isAudio } from "@/lib/fileTypes";
 import { shrinkImage } from "@/lib/study";
 import { useX } from "@/lib/dictionary-extra";
 import { useTr } from "@/lib/dictionary-trust";
+import { useMd } from "@/lib/dictionary-media";
+
+/** A PDF or text file from the device, sent with each message of this chat (not saved). Base64 grows it by a third. */
+const MAX_DOC = 3 * 1024 * 1024;
+type Doc = { data: string; type: "application/pdf" | "text/plain"; name: string };
+const readDoc = (f: File): Promise<Doc> =>
+  new Promise((ok, fail) => {
+    const r = new FileReader();
+    r.onload = () => ok({ data: String(r.result).split(",")[1] ?? "", type: f.type === "application/pdf" ? "application/pdf" : "text/plain", name: f.name });
+    r.onerror = () => fail(r.error);
+    r.readAsDataURL(f);
+  });
 
 export type Msg = { role: "user" | "assistant"; content: string; image?: string };
 /** A saved conversation, in users/{uid}/chats. Photos are not kept, only the words. */
@@ -33,7 +48,14 @@ export function Chat({
 }) {
   const { t, locale } = useI18n();
   const x = useX();
+  const C = useMd().chats;
   const aiNote = useTr().aiNote;
+  const allFiles = useCol<FileItem>("files").items.filter((f) => !isAudio(f.contentType));
+  const [attached, setAttached] = useState<string[]>(saved?.fileIds?.length ? saved.fileIds : fileIds);
+  const [doc, setDoc] = useState<Doc | null>(null);
+  const [menu, setMenu] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const pickDoc = useRef<HTMLInputElement>(null);
   const [msgs, setMsgs] = useState<Msg[]>(saved?.msgs ?? []);
   const chatId = useRef(saved?.id);
   const [input, setInput] = useState("");
@@ -51,7 +73,7 @@ export function Chat({
     const data = {
       title: (all.find((m) => m.role === "user")?.content ?? "").slice(0, 80),
       subject: subject ?? "",
-      fileIds,
+      fileIds: attached,
       msgs: all.slice(-40).map(({ role, content }) => ({ role, content: content.slice(0, 12000) })),
       updatedAt: serverTimestamp(),
     };
@@ -77,7 +99,7 @@ export function Chat({
     setError("");
     try {
       const reply = await streamChat(
-        { messages: next.slice(-20).map(({ role, content }) => ({ role, content })), locale, subject, fileIds, image: img ?? undefined },
+        { messages: next.slice(-20).map(({ role, content }) => ({ role, content })), locale, subject, fileIds: attached, image: img ?? undefined, doc: doc ?? undefined },
         (sofar) => setMsgs([...next, { role: "assistant", content: sofar }]),
       );
       const all: Msg[] = [...next, { role: "assistant", content: reply }];
@@ -90,6 +112,13 @@ export function Chat({
     } finally {
       setBusy(false);
     }
+  };
+
+  const choose = (k: "photo" | "device" | "mine") => {
+    setMenu(false);
+    if (k === "photo") pick.current?.click();
+    else if (k === "device") pickDoc.current?.click();
+    else setPicking(true);
   };
 
   return (
@@ -120,6 +149,43 @@ export function Chat({
         {error && <p className="text-sm text-bad">{error}</p>}
         <div ref={end} />
       </div>
+      {(attached.length > 0 || doc) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {attached.map((id) => {
+            const name = allFiles.find((f) => f.id === id)?.name ?? "…";
+            return (
+              <span key={id} className="badge badge-primary max-w-60">
+                <Icon name="file" size={14} />
+                <span className="truncate">{name}</span>
+                <button type="button" onClick={() => setAttached(attached.filter((a) => a !== id))} aria-label={C.removeFile.replace("{name}", name)}>
+                  <Icon name="x" size={14} />
+                </button>
+              </span>
+            );
+          })}
+          {doc && (
+            <span className="badge badge-primary max-w-60" title={C.deviceNote}>
+              <Icon name="file" size={14} />
+              <span className="truncate">{doc.name}</span>
+              <button type="button" onClick={() => setDoc(null)} aria-label={C.removeFile.replace("{name}", doc.name)}>
+                <Icon name="x" size={14} />
+              </button>
+            </span>
+          )}
+        </div>
+      )}
+      {picking && (
+        <Modal title={C.mine} onClose={() => setPicking(false)}>
+          <FilePicker
+            files={allFiles}
+            cta={C.use}
+            onPick={(ids) => {
+              setAttached(ids);
+              setPicking(false);
+            }}
+          />
+        </Modal>
+      )}
       {image && (
         <div className="flex items-center gap-2 rounded-xl bg-bg p-2 text-xs">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -137,9 +203,48 @@ export function Chat({
           void send();
         }}
       >
-        <button type="button" className="btn btn-ghost !px-3" onClick={() => pick.current?.click()} aria-label={x.attachPhoto} title={x.attachPhoto}>
-          <Icon name="image" size={18} />
-        </button>
+        <div className="relative">
+          <button type="button" className="btn btn-ghost !px-3" onClick={() => setMenu(!menu)} aria-label={C.attach} title={C.attach} aria-expanded={menu} aria-haspopup="menu">
+            <Icon name="plus" size={18} />
+          </button>
+          {menu && (
+            <div role="menu" className="card absolute bottom-full start-0 z-20 mb-2 flex w-64 flex-col p-1 shadow-lg">
+              {(
+                [
+                  { key: "photo", icon: "image", label: C.photo },
+                  { key: "device", icon: "file", label: C.device },
+                  { key: "mine", icon: "book", label: C.mine },
+                ] as const
+              ).map((o) => (
+                <button
+                  key={o.label}
+                  type="button"
+                  role="menuitem"
+                  className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-start text-sm hover:bg-bg"
+                  onClick={() => choose(o.key)}
+                >
+                  <Icon name={o.icon} size={18} className="text-mute" />
+                  {o.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <input
+          ref={pickDoc}
+          type="file"
+          accept="application/pdf,text/plain,.txt,.md"
+          hidden
+          onChange={async (e) => {
+            const f = e.target.files?.[0];
+            e.target.value = "";
+            if (!f) return;
+            setError("");
+            if (!(f.type === "application/pdf" || f.type.startsWith("text/") || /\.(txt|md)$/i.test(f.name))) return setError(C.badType);
+            if (f.size > MAX_DOC) return setError(C.tooBig);
+            setDoc(await readDoc(f).catch(() => null));
+          }}
+        />
         <input
           ref={pick}
           type="file"

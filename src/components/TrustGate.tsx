@@ -10,6 +10,7 @@ import { Icon } from "@/components/Icon";
 import { useTr } from "@/lib/dictionary-trust";
 import { LEGAL_VERSION, SIGNUP_ACCEPT_KEY } from "@/lib/legal";
 import { USERNAME_DOMAIN } from "@/lib/access";
+import { trapFocus } from "@/components/Modal";
 
 type State = "loading" | "ok" | "ask";
 
@@ -59,7 +60,7 @@ export function LegalGate() {
   };
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 sm:items-center sm:p-6">
-      <div role="dialog" aria-modal="true" aria-labelledby="legal-title" className="flex max-h-[90dvh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-t-3xl bg-card p-6 pb-[calc(24px+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:pb-6">
+      <div role="dialog" aria-modal="true" aria-labelledby="legal-title" ref={trapFocus} tabIndex={-1} className="flex max-h-[90dvh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-t-3xl bg-card p-6 pb-[calc(24px+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:pb-6">
         <div className="flex items-center gap-3">
           <span className="grid size-10 place-items-center rounded-full bg-primary-soft text-primary"><Icon name="shield" size={20} /></span>
           <h2 id="legal-title" className="t-h3">{T.title}</h2>

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useI18n } from "@/components/Providers";
 import { Icon } from "@/components/Icon";
 import { callApi } from "@/lib/data";
+import { trapFocus } from "@/components/Modal";
 
 type Kind = "bug" | "idea" | "other";
 
@@ -45,7 +46,7 @@ export function Feedback() {
       </button>
       {open && (
         <div className="overlay" onClick={close}>
-          <div className="modal" role="dialog" aria-modal="true" aria-labelledby="fb-title" onClick={(e) => e.stopPropagation()}>
+          <div className="modal" role="dialog" aria-modal="true" aria-labelledby="fb-title" ref={trapFocus} tabIndex={-1} onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center gap-3 border-b border-border p-5">
               <div className="flex-1">
                 <h3 id="fb-title" className="t-h3">{F.title}</h3>
