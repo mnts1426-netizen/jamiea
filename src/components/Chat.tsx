@@ -1,22 +1,41 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { serverTimestamp } from "firebase/firestore";
 import { useI18n } from "@/components/Providers";
 import { Icon } from "@/components/Icon";
 import { Markdown } from "@/components/Markdown";
-import { callAI } from "@/lib/data";
+import { addItem, streamChat, updateItem } from "@/lib/data";
 import { shrinkImage } from "@/lib/study";
 import { useX } from "@/lib/dictionary-extra";
 import { useTr } from "@/lib/dictionary-trust";
 
-type Msg = { role: "user" | "assistant"; content: string; image?: string };
+export type Msg = { role: "user" | "assistant"; content: string; image?: string };
+/** A saved conversation, in users/{uid}/chats. Photos are not kept, only the words. */
+export type SavedChat = { id: string; title: string; subject?: string; fileIds?: string[]; msgs: Msg[]; updatedAt?: unknown };
 
 /** The study chat: general questions, questions answered from chosen files, and photos of problems to solve. */
-export function Chat({ subject, fileIds = [], empty, starters = [] }: { subject?: string; fileIds?: string[]; empty?: string; starters?: string[] }) {
+export function Chat({
+  subject,
+  fileIds = [],
+  empty,
+  starters = [],
+  saved,
+  onSaved,
+}: {
+  subject?: string;
+  fileIds?: string[];
+  empty?: string;
+  starters?: string[];
+  /** A conversation to carry on; without it a new one starts and is saved after the first answer. */
+  saved?: SavedChat;
+  onSaved?: (id: string) => void;
+}) {
   const { t, locale } = useI18n();
   const x = useX();
   const aiNote = useTr().aiNote;
-  const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [msgs, setMsgs] = useState<Msg[]>(saved?.msgs ?? []);
+  const chatId = useRef(saved?.id);
   const [input, setInput] = useState("");
   const [image, setImage] = useState<{ data: string; type: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -25,8 +44,26 @@ export function Chat({ subject, fileIds = [], empty, starters = [] }: { subject?
   const pick = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    end.current?.scrollIntoView({ behavior: "smooth" });
+    end.current?.scrollIntoView({ behavior: busy ? "auto" : "smooth", block: "end" });
   }, [msgs, busy]);
+
+  const persist = async (all: Msg[]) => {
+    const data = {
+      title: (all.find((m) => m.role === "user")?.content ?? "").slice(0, 80),
+      subject: subject ?? "",
+      fileIds,
+      msgs: all.slice(-40).map(({ role, content }) => ({ role, content: content.slice(0, 12000) })),
+      updatedAt: serverTimestamp(),
+    };
+    try {
+      if (chatId.current) await updateItem("chats", chatId.current, data);
+      else {
+        const ref = await addItem("chats", data);
+        chatId.current = ref.id;
+        onSaved?.(ref.id);
+      }
+    } catch {}
+  };
 
   const send = async (typed?: string) => {
     const text = typed ?? (input.trim() || (image ? x.solveThis : ""));
@@ -39,15 +76,16 @@ export function Chat({ subject, fileIds = [], empty, starters = [] }: { subject?
     setBusy(true);
     setError("");
     try {
-      const { reply } = await callAI<{ reply: string }>("chat", {
-        messages: next.slice(-20).map(({ role, content }) => ({ role, content })),
-        locale,
-        subject,
-        fileIds,
-        image: img ?? undefined,
-      });
-      setMsgs([...next, { role: "assistant", content: reply }]);
+      const reply = await streamChat(
+        { messages: next.slice(-20).map(({ role, content }) => ({ role, content })), locale, subject, fileIds, image: img ?? undefined },
+        (sofar) => setMsgs([...next, { role: "assistant", content: sofar }]),
+      );
+      const all: Msg[] = [...next, { role: "assistant", content: reply }];
+      setMsgs(all);
+      void persist(all);
     } catch {
+      // Whatever was written before a failure stays on screen; only an empty answer shows the error.
+      setMsgs((cur) => (cur.length > next.length ? cur : next));
       setError(t.aiError);
     } finally {
       setBusy(false);
@@ -78,7 +116,7 @@ export function Chat({ subject, fileIds = [], empty, starters = [] }: { subject?
             </div>
           ),
         )}
-        {busy && <p className="animate-pulse text-sm text-mute">{t.working}</p>}
+        {busy && msgs[msgs.length - 1]?.role !== "assistant" && <p className="animate-pulse text-sm text-mute">{t.working}</p>}
         {error && <p className="text-sm text-bad">{error}</p>}
         <div ref={end} />
       </div>
