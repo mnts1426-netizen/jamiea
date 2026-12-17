@@ -86,7 +86,7 @@ export type Session = {
   hour?: number;
 };
 
-export type Col = "subjects" | "files" | "tasks" | "lectures" | "quizzes" | "sessions" | "cards" | "notes" | "attempts" | "expenses" | "feynman";
+export type Col = "chats" | "subjects" | "files" | "tasks" | "lectures" | "quizzes" | "sessions" | "cards" | "notes" | "attempts" | "expenses" | "feynman";
 
 type ColState = { items: { id: string }[]; ready: boolean };
 type Shared = { state: ColState; subs: Set<(s: ColState) => void>; stop: () => void; linger?: ReturnType<typeof setTimeout> };
@@ -163,6 +163,34 @@ export function callAI<T>(route: "summarize" | "quiz" | "classify" | "chat" | "s
 
 /** Calls one of the site's own server routes as the signed-in student. */
 export async function callApi<T>(url: string, body: unknown): Promise<T> {
+  return (await (await apiResponse(url, body)).json()) as T;
+}
+
+/** Streams the chat's answer: onText gets the whole text so far each time more arrives. */
+export async function streamChat(body: Record<string, unknown>, onText: (text: string) => void): Promise<string> {
+  const res = await apiResponse("/api/ai/chat", { ...body, stream: true });
+  if (!res.body) {
+    const text = await res.text();
+    onText(text);
+    return text;
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let text = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    text += decoder.decode(value, { stream: true });
+    onText(text);
+  }
+  text += decoder.decode();
+  if (!text.trim()) throw new Error("empty answer");
+  onText(text);
+  return text;
+}
+
+/** The server's response when it is OK; otherwise explains a limit or a busy service and throws. */
+async function apiResponse(url: string, body: unknown): Promise<Response> {
   const token = await auth().currentUser?.getIdToken();
   const res = await fetch(url, {
     method: "POST",
@@ -182,7 +210,7 @@ export async function callApi<T>(url: string, body: unknown): Promise<T> {
     }
     throw new Error(text);
   }
-  return (await res.json()) as T;
+  return res;
 }
 
 /** The date as YYYY-MM-DD in the student's own time zone. */

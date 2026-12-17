@@ -128,3 +128,44 @@ export async function generate(opts: {
   if (!text) throw new HttpError(502, "empty answer");
   return text;
 }
+
+/** Like generate(), but the answer comes back as a stream of text as Gemini writes it, so the
+ *  student sees it appear instead of waiting for the whole reply. Limits and a busy service are
+ *  reported before the stream starts; a failure part way through ends the text where it is. */
+export async function generateStream(opts: {
+  system: string;
+  parts: { role: "user" | "model"; parts: Part[] }[];
+  maxOutputTokens?: number;
+  model?: string;
+}): Promise<ReadableStream<Uint8Array>> {
+  let iterator: AsyncGenerator<{ text?: string }>;
+  try {
+    iterator = await gemini().models.generateContentStream({
+      model: opts.model ?? MODEL,
+      contents: opts.parts,
+      config: { systemInstruction: `${opts.system}\n\n${SAFETY}`, maxOutputTokens: opts.maxOutputTokens ?? 16000 },
+    });
+  } catch (e) {
+    if ((e as { status?: number }).status === 429) {
+      countStat("aiBusy");
+      throw new HttpError(503, "ai busy, try again shortly");
+    }
+    throw e;
+  }
+  const encoder = new TextEncoder();
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const { value, done } = await iterator.next();
+        if (done) return controller.close();
+        if (value?.text) controller.enqueue(encoder.encode(value.text));
+      } catch (e) {
+        console.error("stream stopped:", (e as Error).message);
+        controller.close();
+      }
+    },
+    async cancel() {
+      await iterator.return?.(undefined);
+    },
+  });
+}

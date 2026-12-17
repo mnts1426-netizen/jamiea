@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Part } from "@google/genai";
 import { errorResponse, readOwnFile, requireStudent } from "@/lib/server/firebase-admin";
-import { chatModel, filePart, generate, languageName, spend } from "@/lib/server/ai";
+import { chatModel, filePart, generate, generateStream, languageName, spend } from "@/lib/server/ai";
 
 const Body = z.object({
   messages: z
@@ -14,6 +14,8 @@ const Body = z.object({
   fileIds: z.array(z.string().min(1)).max(3).default([]),
   // A photo with the last message, such as a problem to solve step by step (shrunk in the browser).
   image: z.object({ data: z.string().min(1).max(2_000_000), type: z.enum(["image/jpeg", "image/png", "image/webp"]) }).optional(),
+  /** Send the answer as plain text while it is written, instead of one JSON reply at the end. */
+  stream: z.boolean().default(false),
 });
 
 export const maxDuration = 300;
@@ -44,7 +46,7 @@ export async function POST(req: Request) {
       last.parts = [{ inlineData: { mimeType: body.image.type, data: body.image.data } }, ...last.parts];
     }
 
-    const reply = await generate({
+    const request = {
       system:
         "You are a friendly study assistant for university and college students, mostly in Saudi Arabia. " +
         "Explain university material simply and correctly, step by step, with short examples. " +
@@ -58,7 +60,13 @@ export async function POST(req: Request) {
       parts: contents,
       // Answers from the student's files and photos need the main model; plain chat uses the plan's chat model.
       model: grounded || body.image ? undefined : chatModel(student.plan),
-    });
+    };
+    if (body.stream) {
+      return new Response(await generateStream(request), {
+        headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Accel-Buffering": "no" },
+      });
+    }
+    const reply = await generate(request);
     return Response.json({ reply });
   } catch (e) {
     return errorResponse(e);

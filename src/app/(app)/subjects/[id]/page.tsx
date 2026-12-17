@@ -81,7 +81,19 @@ export default function SubjectPage() {
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
   const [summary, setSummary] = useState<{ file: FileItem; level: Level; text?: string } | null>(null);
-  const [quiz, setQuiz] = useState<{ title: string; questions: QuizQuestion[] } | null>(null);
+  const [quiz, setQuiz] = useState<{ id?: string; title: string; questions: QuizQuestion[] } | null>(null);
+  const [shareMsg, setShareMsg] = useState("");
+  const shareQuiz = async (quizId: string) => {
+    try {
+      const { id: shareId } = await callApi<{ id: string }>("/api/share", { quizId });
+      const url = `${window.location.origin}/s/${shareId}`;
+      if (navigator.share) await navigator.share({ title: quiz?.title, url }).catch(() => undefined);
+      else await navigator.clipboard.writeText(url);
+      setShareMsg(md.share.copied);
+    } catch {
+      setShareMsg(md.share.error);
+    }
+  };
   const input = useRef<HTMLInputElement>(null);
 
   const upload = async (file: File) => {
@@ -414,7 +426,13 @@ export default function SubjectPage() {
       )}
 
       {quiz && (
-        <Modal title={quiz.title} onClose={() => setQuiz(null)}>
+        <Modal title={quiz.title} onClose={() => { setQuiz(null); setShareMsg(""); }}>
+          {quiz.id && (
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              <button className="btn btn-soft btn-sm" onClick={() => void shareQuiz(quiz.id!)}><Icon name="share" size={16} />{md.share.button}</button>
+              {shareMsg && <span className="t-xs t-muted" role="status">{shareMsg}</span>}
+            </div>
+          )}
           <QuizView
             questions={quiz.questions}
             onCheck={(score, wrong) => void saveAttempt({ subjectId: id, title: quiz.title, score, total: quiz.questions.length, wrong })}
