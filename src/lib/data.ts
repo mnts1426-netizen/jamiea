@@ -41,6 +41,8 @@ export type FileItem = {
   contentType: string;
   category: Category;
   pages?: number;
+  /** A recording's length in seconds, read in the browser before upload. */
+  duration?: number;
 };
 export type Priority = "low" | "medium" | "high";
 export type Repeat = "none" | "daily" | "weekly";
@@ -155,7 +157,7 @@ export const updateItem = (name: Col, id: string, data: DocumentData) => updateD
 export const removeItem = (name: Col, id: string) => deleteDoc(doc(db(), "users", uid(), name, id));
 
 /** Calls one of our own AI routes with the student's sign-in token. */
-export function callAI<T>(route: "summarize" | "quiz" | "classify" | "chat" | "study" | "transcribe" | "write", body: unknown): Promise<T> {
+export function callAI<T>(route: "summarize" | "quiz" | "classify" | "chat" | "study" | "transcribe" | "transcribe-file" | "write", body: unknown): Promise<T> {
   return callApi<T>(`/api/ai/${route}`, body);
 }
 

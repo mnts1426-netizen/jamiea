@@ -24,6 +24,8 @@ const TASK = {
     "the kinds of sources to look for, and a short timeline to finish it.",
 };
 
+export const maxDuration = 300;
+
 export async function POST(req: Request) {
   try {
     const student = await requireStudent(req);

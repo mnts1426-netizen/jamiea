@@ -6,7 +6,9 @@ import { useEffect, useRef, useState } from "react";
 import { supabase, SUPABASE_BUCKET } from "@/lib/supabase";
 import { useI18n } from "@/components/Providers";
 import { Icon } from "@/components/Icon";
-import { ACCEPT, MAX_UPLOAD, typeLabel, uploadType } from "@/lib/fileTypes";
+import { ACCEPT, isAudio, maxSize, typeLabel, uploadType } from "@/lib/fileTypes";
+import { audioDuration, SourcesTab, TranscribeFile } from "@/components/Workspace";
+import { useMd } from "@/lib/dictionary-media";
 import { reportError } from "@/components/ErrorReporter";
 import { Modal } from "@/components/Modal";
 import { Markdown } from "@/components/Markdown";
@@ -35,10 +37,9 @@ import {
   type Subject,
 } from "@/lib/data";
 
-const MAX = MAX_UPLOAD;
 /** The course library is hidden for now; flip to bring back "share to library". */
 const LIBRARY_ON = false;
-type Tab = "files" | "notes" | "cards" | "quizzes";
+type Tab = "files" | "sources" | "notes" | "cards" | "quizzes";
 type Tool = "mock" | "guide" | "mindmap" | "flashcards" | "translate" | "cheatsheet";
 type Result =
   | { kind: "pick"; tool: Tool }
@@ -59,6 +60,7 @@ export default function SubjectPage() {
   const files = useCol<FileItem>("files").items.filter((f) => f.subjectId === id);
   const quizzes = useCol<Quiz>("quizzes").items.filter((q) => q.subjectId === id);
   const x = useX();
+  const md = useMd();
   const notes = useCol<Note>("notes").items.filter((n) => n.subjectId === id);
   const cards = useCol<Card>("cards").items.filter((c) => c.subjectId === id);
   const [tab, setTab] = useState<Tab>("files");
@@ -66,9 +68,11 @@ export default function SubjectPage() {
   useEffect(() => {
     const want = new URLSearchParams(window.location.search).get("tab");
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (want === "notes" || want === "cards" || want === "quizzes") setTab(want);
+    if (want === "notes" || want === "cards" || want === "quizzes" || want === "sources") setTab(want);
   }, []);
   const [cat, setCat] = useState<"all" | Category>("all");
+  // Pages of a long PDF to summarise, such as "1-20"; empty means the whole file.
+  const [pages, setPages] = useState("");
   const [result, setResult] = useState<Result | null>(null);
   const [menu, setMenu] = useState("");
   const [course, setCourse] = useState("");
@@ -82,9 +86,10 @@ export default function SubjectPage() {
 
   const upload = async (file: File) => {
     setError("");
-    if (file.size > MAX) return setError(t.fileTooBig);
     const contentType = uploadType(file.name, file.type);
     if (!contentType) return setError(t.fileType);
+    if (file.size > maxSize(contentType)) return setError(isAudio(contentType) ? md.audio.tooBig : t.fileTooBig);
+    const duration = isAudio(contentType) ? await audioDuration(file) : 0;
     setStatus(t.uploading);
     let saved = false;
     try {
@@ -105,8 +110,10 @@ export default function SubjectPage() {
         size: file.size,
         contentType,
         category: "other",
+        ...(duration ? { duration } : {}),
       });
       saved = true;
+      if (isAudio(contentType)) return;
       setStatus(t.classifying);
       await callAI("classify", { fileId: doc.id }).catch(() => undefined);
     } catch (e) {
@@ -120,10 +127,10 @@ export default function SubjectPage() {
     }
   };
 
-  const summarize = async (file: FileItem, level: Level) => {
+  const summarize = async (file: FileItem, level: Level, range = "") => {
     setSummary({ file, level });
     try {
-      const { summary: text } = await callAI<{ summary: string }>("summarize", { fileId: file.id, level, locale });
+      const { summary: text } = await callAI<{ summary: string }>("summarize", { fileId: file.id, level, locale, ...(range.trim() ? { pages: range.trim() } : {}) });
       setSummary({ file, level, text });
     } catch {
       setSummary({ file, level, text: t.aiError });
@@ -195,8 +202,9 @@ export default function SubjectPage() {
     await removeItem("files", file.id);
   };
 
-  const tabs: { key: Tab; label: string; count: number; icon: "file" | "note" | "cards" | "check" }[] = [
+  const tabs: { key: Tab; label: string; count?: number; icon: "file" | "note" | "cards" | "check" | "sparkle" }[] = [
     { key: "files", label: x.tabs.files, count: files.length, icon: "file" },
+    { key: "sources", label: md.ws.title, icon: "sparkle" },
     { key: "notes", label: x.tabs.notes, count: notes.length, icon: "note" },
     { key: "cards", label: x.tabs.cards, count: cards.length, icon: "cards" },
     { key: "quizzes", label: t.myQuizzes, count: quizzes.length, icon: "check" },
@@ -291,7 +299,7 @@ export default function SubjectPage() {
                   <button onClick={() => open(f)} className="truncate text-start font-semibold hover:text-acc" title={t.open}>
                     {f.name}
                   </button>
-                  <span className="text-xs text-mute">{(f.size / 1024 / 1024).toFixed(1)} MB</span>
+                  <span className="text-xs text-mute">{(f.size / 1024 / 1024).toFixed(1)} MB{f.duration ? ` · ${fmt(md.audio.length, { m: Math.round(f.duration / 60) })}` : ""}</span>
                 </div>
                 <button className="text-mute hover:text-bad" onClick={() => remove(f)} aria-label={t.delete}>
                   <Icon name="trash" size={18} />
@@ -312,8 +320,9 @@ export default function SubjectPage() {
                   ))}
                 </select>
               </div>
+              {isAudio(f.contentType) ? <TranscribeFile file={f} subjectId={id} /> : (
               <div className="relative flex gap-2">
-                <button className="btn btn-soft !min-h-9 flex-1 !px-3 text-xs" onClick={() => summarize(f, "medium")}>
+                <button className="btn btn-soft !min-h-9 flex-1 !px-3 text-xs" onClick={() => { setPages(""); void summarize(f, "medium"); }}>
                   {t.summarize}
                 </button>
                 <button className="btn btn-soft !min-h-9 flex-1 !px-3 text-xs" onClick={() => makeQuiz(f)} disabled={busyId === f.id}>
@@ -338,11 +347,13 @@ export default function SubjectPage() {
                   </div>
                 )}
               </div>
+              )}
             </div>
           ))}
         </div>
         </div>
       )}
+      {tab === "sources" && <SourcesTab subjectId={id} subjectName={subject?.name} files={files} />}
       {tab === "notes" && <NotesTab subjectId={id} notes={notes} onTool={(tool, text) => runTool(tool, [], text)} />}
       {tab === "cards" && <CardsTab subjectId={id} cards={cards} />}
       {tab === "quizzes" && (
@@ -370,12 +381,21 @@ export default function SubjectPage() {
               <button
                 key={l}
                 className={`rounded-full px-3 py-1.5 ${summary.level === l ? "bg-acc text-acc-ink" : "bg-bg"}`}
-                onClick={() => summarize(summary.file, l)}
+                onClick={() => summarize(summary.file, l, pages)}
               >
                 {t[l]}
               </button>
             ))}
           </div>
+          {summary.file.contentType === "application/pdf" && (
+            <form className="mb-4 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); void summarize(summary.file, summary.level, pages); }}>
+              <label className="field min-w-0 flex-1">
+                <span className="t-sm">{md.pdf.pages}</span>
+                <input className="input" dir="ltr" value={pages} onChange={(e) => setPages(e.target.value)} placeholder={md.pdf.pagesHint} maxLength={60} />
+              </label>
+              <button className="btn btn-soft" disabled={!summary.text}>{t.summarize}</button>
+            </form>
+          )}
           {summary.text ? (
             <>
               <div className="mb-3 flex flex-wrap gap-2">

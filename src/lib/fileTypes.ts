@@ -1,5 +1,7 @@
 /** The files a student can upload, shared by the upload button (what the picker shows) and the server (what it accepts). */
 export const MAX_UPLOAD = 20 * 1024 * 1024;
+/** Lecture recordings may be larger: up to the storage bucket's own limit. */
+export const MAX_AUDIO = 50 * 1024 * 1024;
 
 export const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 export const PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
@@ -17,7 +19,18 @@ const BY_EXT: Record<string, string> = {
   pptx: PPTX,
   txt: "text/plain",
   md: "text/markdown",
+  mp3: "audio/mpeg",
+  m4a: "audio/mp4",
+  aac: "audio/aac",
+  wav: "audio/wav",
+  ogg: "audio/ogg",
+  opus: "audio/ogg",
+  webm: "audio/webm",
 };
+
+export const isAudio = (contentType: string) => contentType.startsWith("audio/");
+/** The largest file of this type a student may upload. */
+export const maxSize = (contentType: string) => (isAudio(contentType) ? MAX_AUDIO : MAX_UPLOAD);
 
 export const UPLOAD_TYPES = [...new Set(Object.values(BY_EXT))] as [string, ...string[]];
 
@@ -38,5 +51,6 @@ export function typeLabel(contentType: string): string {
   if (contentType === DOCX) return "Word";
   if (contentType === PPTX) return "PPT";
   if (contentType.startsWith("text/")) return "TXT";
+  if (isAudio(contentType)) return "AUDIO";
   return "IMG";
 }

@@ -34,6 +34,8 @@ const AUDIENCE = {
   teacher: "a teacher checking for accuracy and depth",
 };
 
+export const maxDuration = 300;
+
 export async function POST(req: Request) {
   try {
     const student = await requireStudent(req);

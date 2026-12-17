@@ -2,12 +2,16 @@ import { z } from "zod";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminDb, errorResponse, HttpError, readOwnFile, requireStudent } from "@/lib/server/firebase-admin";
 import { filePart, generate, languageName, spend } from "@/lib/server/ai";
+import { pickPages } from "@/lib/server/pdfPages";
 
 const Body = z.object({
   fileId: z.string().min(1),
   count: z.number().int().min(3).max(20).default(10),
   locale: z.enum(["ar", "en"]).default("ar"),
+  pages: z.string().trim().max(60).optional(),
 });
+
+export const maxDuration = 300;
 
 const QuizSchema = z.object({
   title: z.string(),
@@ -29,6 +33,7 @@ export async function POST(req: Request) {
     const body = Body.parse(await req.json());
     await spend(student, "quiz");
     const file = await readOwnFile(uid, body.fileId);
+    if (body.pages && file.contentType === "application/pdf") file.data = await pickPages(file.data, body.pages);
 
     const text = await generate({
       system:
