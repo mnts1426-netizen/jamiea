@@ -7,8 +7,8 @@ import { LIMITS, type PlanId, type UsageKind } from "@/lib/limits";
 
 /** Prices in Saudi riyals (what is charged) with the US dollar shown first. */
 export const PRICES: Record<Exclude<PlanId, "free">, { month: number; term: number; usdMonth: number; usdTerm: number }> = {
-  basic: { month: 19, term: 49, usdMonth: 5, usdTerm: 13 },
-  premium: { month: 39, term: 119, usdMonth: 10, usdTerm: 32 },
+  basic: { month: 23, term: 59, usdMonth: 6, usdTerm: 16 },
+  premium: { month: 49, term: 189, usdMonth: 13, usdTerm: 50 },
 };
 
 const gb = (mb: number) => (mb >= 1024 ? `${mb / 1024} GB` : `${mb} MB`);

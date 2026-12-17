@@ -169,6 +169,10 @@
 - **توحيد التصميم**: `rounded-xl/2xl/3xl` وأحجام النص في Tailwind صارت تتبع متغيرات المنصة (`--radius-*` و`--fs-*`)، فكل الصفحات القديمة والجديدة تلتزم بنفس الزوايا وحجم الخط، وتتغير مع اختيارات «مظهري».
 - ما غيّرنا `LEGAL_VERSION` لإضافة بند الدعوات، لأنه ميزة اختيارية لصالح الطالب، وما نبي نطلب من الكل الموافقة مرة ثانية بنفس اليوم.
 
+## 2026-12-17: Final prices and weekly units
+- Owner's choice: free 100 units a week; "طالب" 23 SAR a month (59 a term) with 400 a week; "متفوق" 49 SAR a month with 1000 a week.
+- Both paid plans stay profitable even when a subscriber uses the full weekly allowance every week (Gemini cost at full use: about 11 SAR a month for 400, about 43 for 1000).
+- The premium term price is 189, not 125: at full use for four months premium costs about 172 SAR, so 125 would lose money.
 ## 2026-12-17: Batch 10, fixes for the problems students may meet
 - Per-student burst limit: at most 6 AI requests a minute, so one student cannot use up the free per-minute allowance that every student shares. The notice says to try again in under a minute.
 - When Gemini answers 429, the request is tried once on each other configured model (main, lite, and GEMINI_FALLBACK_MODELS) before "busy": each model has its own free allowance.
