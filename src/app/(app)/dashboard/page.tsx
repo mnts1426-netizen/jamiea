@@ -11,6 +11,7 @@ import { GettingStarted } from "@/components/GettingStarted";
 import { dayKey, todayKey, updateItem, useCol, type FileItem, type Lecture, type Session, type Subject, type Task } from "@/lib/data";
 import { progress } from "@/lib/points";
 import { UsageCard } from "@/components/UsageMeters";
+import { RecoveryReminder } from "@/components/TrustGate";
 import { dualShort, fromKey, gregorianLong, hijriLong } from "@/lib/dates";
 
 const minutesOf = (hhmm: string) => {
@@ -77,6 +78,7 @@ export default function Dashboard() {
   return (
     <div className="flex max-w-6xl flex-col gap-6">
       <Onboarding />
+      <RecoveryReminder />
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">

@@ -14,6 +14,7 @@ import { useX } from "@/lib/dictionary-extra";
 import { NAV_GROUPS, OWNER_GROUP, PHONE_BAR, SETTINGS_GROUP, visible, type NavItem } from "@/lib/nav";
 import { AssistantPanel } from "@/components/AssistantPanel";
 import { InstallHint } from "@/components/DeviceHints";
+import { LegalGate } from "@/components/TrustGate";
 import { useM } from "@/lib/dictionary-mobile";
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -206,6 +207,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Reminders />
       <InstallHint />
       <PrefsSync />
+      <LegalGate />
 
       {/* Phone navigation: four main pages, and "More" for the full grouped menu. */}
       <nav className="phone-bar fixed inset-x-3 z-30 flex h-16 items-center justify-around rounded-2xl border border-line bg-card shadow-lg md:hidden" aria-label={x.menu}>

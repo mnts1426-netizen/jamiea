@@ -10,6 +10,8 @@ import { useAuth, useI18n } from "@/components/Providers";
 import { Icon } from "@/components/Icon";
 import { emailToUsername } from "@/lib/access";
 import { hashRecoveryCode, newRecoveryCode } from "@/lib/recovery";
+import { SecurityCard } from "@/components/SecurityCard";
+import { useTr } from "@/lib/dictionary-trust";
 
 export default function AccountPage() {
   const { t, fmt } = useI18n();
@@ -23,6 +25,7 @@ export default function AccountPage() {
   const [hasCode, setHasCode] = useState<boolean | null>(null);
   const [code, setCode] = useState("");
   const [copied, setCopied] = useState(false);
+  const TR = useTr().account;
   const [busy, setBusy] = useState<"" | "export" | "delete" | "code">("");
   const [error, setError] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -183,12 +186,14 @@ export default function AccountPage() {
         )}
       </section>
 
+      <SecurityCard />
+
       <section className="card flex flex-col gap-4 p-5">
         <h2 className="t-h3">{A.privacy}</h2>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="t-md font-medium">{A.exportTitle}</p>
-            <p className="t-sm t-muted">{A.exportSub}</p>
+            <p className="t-sm t-muted">{A.exportSub} {TR.exportNote}</p>
           </div>
           <button className="btn btn-soft" onClick={exportData} disabled={busy === "export"}>
             {busy === "export" ? <span className="spinner" aria-hidden /> : <Icon name="upload" size={18} className="rotate-180" />}{A.exportBtn}
