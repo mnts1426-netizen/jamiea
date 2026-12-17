@@ -514,3 +514,28 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highl
 }
 
 [role="dialog"]:focus { outline: none; }
+
+/* Shared quizzes and flashcards: a progress bar, a card that flips, a score ring, the shared page's hero. */
+.progress { block-size: 8px; border-radius: var(--radius-full); background: var(--surface-2); overflow: hidden; }
+.progress > span { display: block; block-size: 100%; background: var(--primary); border-radius: inherit; transition: inline-size 0.3s var(--ease); }
+.flip { display: block; inline-size: 100%; min-block-size: 240px; perspective: 1200px; background: none; border: 0; padding: 0; cursor: pointer; font: inherit; color: inherit; }
+.flip-inner { position: relative; display: grid; min-block-size: 240px; transform-style: preserve-3d; transition: transform 0.5s var(--ease); }
+.flip-on .flip-inner { transform: rotateY(180deg); }
+.flip-face { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3); padding: var(--space-6) var(--space-5); text-align: center; border-radius: var(--radius-lg); border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow-md); backface-visibility: hidden; }
+.flip-back { transform: rotateY(180deg); background: var(--primary-soft); }
+.flip:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; border-radius: var(--radius-lg); }
+@media (prefers-reduced-motion: reduce) { .flip-inner, .progress > span { transition: none; } }
+.score-ring { --p: 0%; display: grid; place-items: center; inline-size: 168px; block-size: 168px; border-radius: var(--radius-full); background: conic-gradient(var(--primary) var(--p), var(--surface-2) 0); }
+.score-ring-in { display: flex; flex-direction: column; align-items: center; justify-content: center; inline-size: 136px; block-size: 136px; border-radius: var(--radius-full); background: var(--surface); }
+.share-hero { position: relative; overflow: hidden; background:
+  radial-gradient(70% 60% at 90% 0%, color-mix(in srgb, var(--primary) 26%, transparent), transparent 70%),
+  radial-gradient(60% 60% at 0% 100%, color-mix(in srgb, var(--subj-teal) 20%, transparent), transparent 70%),
+  var(--surface); }
+.opt { display: flex; align-items: center; gap: var(--space-3); inline-size: 100%; min-block-size: 52px; padding: 10px 14px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; text-align: start; cursor: pointer; transition: border-color 0.15s, background-color 0.15s; }
+.opt:hover:not(:disabled) { border-color: var(--primary); }
+.opt:disabled { cursor: default; }
+.opt-key { display: grid; place-items: center; flex-shrink: 0; inline-size: 28px; block-size: 28px; border-radius: var(--radius-full); background: var(--surface-2); font-size: var(--fs-xs); font-weight: 700; }
+.opt-right { border-color: var(--success); background: var(--success-bg); }
+.opt-right .opt-key { background: var(--success); color: var(--surface); }
+.opt-wrong { border-color: var(--error); background: var(--error-bg); }
+.opt-wrong .opt-key { background: var(--error); color: var(--surface); }
