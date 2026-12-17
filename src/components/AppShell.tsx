@@ -17,6 +17,7 @@ import { InstallHint } from "@/components/DeviceHints";
 import { LegalGate } from "@/components/TrustGate";
 import { useM } from "@/lib/dictionary-mobile";
 import { trapFocus } from "@/components/Modal";
+import { Notices } from "@/components/Notices";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { user, profile, loading } = useAuth();
@@ -205,6 +206,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </header>
         <main className="phone-main flex-1 px-4 pt-6 md:px-8">
           <OfflineNote />
+          <Notices />
           {children}
         </main>
       </div>

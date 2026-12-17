@@ -21,7 +21,7 @@ export const chatModel = (plan: string) => (plan === "premium" ? MODEL : CHAT_MO
     or refuses it with when the limit resets. Also adds it to the site-wide daily totals. */
 export async function spend(student: Student, kind: UsageKind, audioMinutes = 0): Promise<void> {
   const cost = COST[kind];
-  const lim = limitsFor(student.plan, student.createdAt);
+  const lim = limitsFor(student.plan, student.createdAt, Date.now(), student.quota);
   const ref = adminDb().doc(`users/${student.uid}/usage/meter`);
   await adminDb().runTransaction(async (tx) => {
     const now = Date.now();

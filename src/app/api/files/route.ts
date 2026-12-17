@@ -31,7 +31,7 @@ export async function POST(req: Request) {
     if (body.action === "upload") {
       if (body.size > maxSize(body.contentType)) throw new HttpError(413, "file too big");
       // Each plan has its own storage space.
-      const limitMB = limitsFor(student.plan).storageMB;
+      const limitMB = limitsFor(student.plan, undefined, Date.now(), student.quota).storageMB;
       const used = (await adminDb().collection(`users/${uid}/files`).aggregate({ bytes: AggregateField.sum("size") }).get()).data().bytes ?? 0;
       if (Number(used) + body.size > limitMB * 1024 * 1024) throw new HttpError(429, "storage full", { reason: "storage", limit: limitMB });
       const safe = body.name.replace(/[^\p{L}\p{N}._-]+/gu, "_").slice(-120);

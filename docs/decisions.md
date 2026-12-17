@@ -130,3 +130,7 @@
 - The chat takes files: up to 3 of the student's files, or a PDF/text file from the device (under 3 MB, not saved).
 - Weekly limits lowered so the heaviest use stays near the plan's price: basic 500, premium 1200. Premium chat keeps the strong model; free and basic chat use the lighter one.
 - The terms now say limits of one account may be raised or lowered, with a notice in the platform (legal version 2026-12-17.2).
+
+## 2026-12-17: students' usage on the admin page
+- Each student row shows this week's units against their limit and last activity; "Details" adds the current window, audio, and counts of subjects, files (and size), cards, notes, quizzes, focus sessions and chats. Counts only, never content.
+- The owner can add to or take from one student's limits (users/{uid}.quota, applied in limitsFor). Every change of plan or allowance writes a notice to users/{uid}/notices, shown to the student until they tap OK.

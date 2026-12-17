@@ -33,7 +33,7 @@ const ar: LegalDoc = {
     ] },
     { h: "5. من يطّلع على بياناتك", p: [
       "لا يطّلع على موادك وملفاتك وملاحظاتك أحد غيرك.",
-      "يطّلع مالك المنصة والمشرفون الذين يعيّنهم على اسمك واسم المستخدم وباقتك وأرقام استهلاكك، ويمكنهم مراجعة طلبات الدعم. ولا يفتحون ملفاتك أو ملاحظاتك إلا إذا طلبت ذلك لحل مشكلة.",
+      "يطّلع مالك المنصة والمشرفون الذين يعيّنهم على اسمك واسم المستخدم وباقتك وأرقام استهلاكك وآخر نشاط لك، وعلى أعداد ما أنشأته (المواد والملفات وحجمها والبطاقات والملخصات والاختبارات ودقائق التركيز) دون محتواها، ويمكنهم مراجعة طلبات الدعم وتعديل حدود حسابك مع إشعارك بذلك داخل المنصة. ولا يفتحون ملفاتك أو ملاحظاتك إلا إذا طلبت ذلك لحل مشكلة.",
     ] },
     { h: "6. حقوقك", p: [
       "يحق لك معرفة ما نحفظه عنك، والاطلاع على بياناتك وتصحيحها، والحصول على نسخة منها، وحذفها، وسحب موافقتك في أي وقت.",
@@ -96,7 +96,7 @@ const en: LegalDoc = {
     ] },
     { h: "5. Who can see your data", p: [
       "Only you see your subjects, files and notes.",
-      "The platform's owner and the moderators they appoint see your name, username, plan and usage numbers, and can review support requests. They don't open your files or notes unless you ask them to, to solve a problem.",
+      "The platform's owner and the moderators they appoint see your name, username, plan, usage numbers and last activity, and counts of what you have made (subjects, files and their size, cards, summaries, quizzes, focus minutes) without their content. They can review support requests and change your account's limits, and you are told of any such change inside the platform. They don't open your files or notes unless you ask them to, to solve a problem.",
     ] },
     { h: "6. Your rights", p: [
       "You may know what we keep about you, see it, correct it, download a copy, delete it, and withdraw your consent at any time.",

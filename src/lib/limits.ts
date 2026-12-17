@@ -37,8 +37,15 @@ export function effectivePlan(plan: unknown, until: unknown, now = Date.now()): 
   return end === null || end > now ? p : "free";
 }
 
-export function limitsFor(plan: PlanId, createdAt?: number, now = Date.now()): PlanLimits {
-  const base = LIMITS[plan];
+/** The owner's change to one student's limits, added to (or taken from) their plan's limits. Kept on users/{uid} as `quota`. */
+export type Quota = { window?: number; week?: number; audioMinutes?: number; storageMB?: number };
+
+export function limitsFor(plan: PlanId, createdAt?: number, now = Date.now(), quota?: Quota): PlanLimits {
+  const plain = LIMITS[plan];
+  const add = (k: keyof Quota) => Math.max(0, plain[k] + (typeof quota?.[k] === "number" ? quota[k]! : 0));
+  const base: PlanLimits = quota
+    ? { ...plain, window: add("window"), week: add("week"), audioMinutes: add("audioMinutes"), storageMB: add("storageMB") }
+    : plain;
   const isNew = plan === "free" && createdAt !== undefined && now - createdAt < NEW_ACCOUNT_MS;
   return isNew ? { ...base, window: Math.min(base.window, NEW_ACCOUNT_WINDOW) } : base;
 }

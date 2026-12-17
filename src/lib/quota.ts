@@ -26,7 +26,7 @@ export function useUsage() {
   }, []);
   const plan = effectivePlan(profile?.plan, profile?.planUntil, now);
   const createdAt = profile?.createdAt?.toMillis?.();
-  const limits = limitsFor(plan, createdAt, now);
+  const limits = limitsFor(plan, createdAt, now, profile?.quota);
   const m = currentMeter(meter ?? undefined, now);
   return { plan, limits, ...m, ready: meter !== null, isNew: limits.window < limitsFor(plan, undefined, now).window, now };
 }

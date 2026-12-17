@@ -2,7 +2,7 @@ import "server-only";
 import { cert, getApps, initializeApp, applicationDefault, type App } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
-import { effectivePlan, type PlanId } from "@/lib/limits";
+import { effectivePlan, type PlanId, type Quota } from "@/lib/limits";
 
 function adminApp(): App {
   if (getApps().length) return getApps()[0]!;
@@ -52,7 +52,7 @@ export async function requireStaff(req: Request): Promise<{ uid: string; role: "
 }
 
 /** What every AI route needs to know about the student. */
-export type Student = { uid: string; plan: PlanId; createdAt?: number };
+export type Student = { uid: string; plan: PlanId; createdAt?: number; quota?: Quota };
 
 /** Checks the caller's sign-in token and that the owner has activated their account. */
 export async function requireStudent(req: Request): Promise<Student> {
@@ -69,7 +69,7 @@ export async function requireStudent(req: Request): Promise<Student> {
   if (profile?.status !== "approved") throw new HttpError(403, "account not active");
   const created = profile.createdAt as { toMillis?: () => number } | undefined;
   // A plan or trial that has ended counts as free; the student keeps all their data.
-  return { uid, plan: effectivePlan(profile.plan, profile.planUntil), createdAt: created?.toMillis?.() };
+  return { uid, plan: effectivePlan(profile.plan, profile.planUntil), createdAt: created?.toMillis?.(), quota: profile.quota as Quota | undefined };
 }
 
 /** Reads a file the student uploaded, only from inside their own folder. */
