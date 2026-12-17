@@ -9,11 +9,11 @@
 export type PlanId = "free" | "basic" | "premium";
 export const PLANS: PlanId[] = ["free", "basic", "premium"];
 
-export type UsageKind = "chat" | "write" | "feynman" | "summary" | "quiz" | "study" | "classify" | "transcribe";
-export const USAGE_KINDS: UsageKind[] = ["chat", "summary", "quiz", "study", "feynman", "write", "transcribe", "classify"];
+export type UsageKind = "chat" | "write" | "feynman" | "summary" | "quiz" | "study" | "classify" | "transcribe" | "video" | "web";
+export const USAGE_KINDS: UsageKind[] = ["chat", "summary", "quiz", "study", "feynman", "write", "transcribe", "video", "web", "classify"];
 
 /** Units per request. Sorting a new file is free: it happens on every upload. */
-export const COST: Record<UsageKind, number> = { chat: 1, write: 1, feynman: 2, summary: 3, quiz: 3, study: 3, transcribe: 1, classify: 0 };
+export const COST: Record<UsageKind, number> = { chat: 1, write: 1, feynman: 2, summary: 3, quiz: 3, study: 3, transcribe: 1, classify: 0, video: 20, web: 1 };
 
 export type PlanLimits = { window: number; week: number; audioMinutes: number; storageMB: number; fileMB: number };
 export const LIMITS: Record<PlanId, PlanLimits> = {

@@ -7,6 +7,7 @@ import { Icon } from "@/components/Icon";
 import { Markdown } from "@/components/Markdown";
 import { Modal } from "@/components/Modal";
 import { FilePicker } from "@/components/SubjectExtras";
+import { usePlay } from "@/lib/dictionary-play";
 import { addItem, streamChat, updateItem, useCol, type FileItem } from "@/lib/data";
 import { isAudio } from "@/lib/fileTypes";
 import { shrinkImage } from "@/lib/study";
@@ -27,7 +28,7 @@ const readDoc = (f: File): Promise<Doc> =>
 
 export type Msg = { role: "user" | "assistant"; content: string; image?: string };
 /** A saved conversation, in users/{uid}/chats. Photos are not kept, only the words. */
-export type SavedChat = { id: string; title: string; subject?: string; fileIds?: string[]; msgs: Msg[]; updatedAt?: unknown };
+export type SavedChat = { id: string; title: string; subject?: string; fileIds?: string[]; mode?: "normal" | "tutor"; msgs: Msg[]; updatedAt?: unknown };
 
 /** The study chat: general questions, questions answered from chosen files, and photos of problems to solve. */
 export function Chat({
@@ -53,6 +54,8 @@ export function Chat({
   const allFiles = useCol<FileItem>("files").items.filter((f) => !isAudio(f.contentType));
   const [attached, setAttached] = useState<string[]>(saved?.fileIds?.length ? saved.fileIds : fileIds);
   const [doc, setDoc] = useState<Doc | null>(null);
+  const [tutor, setTutor] = useState(saved?.mode === "tutor");
+  const TU = usePlay().tutor;
   const [menu, setMenu] = useState(false);
   const [picking, setPicking] = useState(false);
   const pickDoc = useRef<HTMLInputElement>(null);
@@ -74,6 +77,7 @@ export function Chat({
       title: (all.find((m) => m.role === "user")?.content ?? "").slice(0, 80),
       subject: subject ?? "",
       fileIds: attached,
+      mode: tutor ? "tutor" : "normal",
       msgs: all.slice(-40).map(({ role, content }) => ({ role, content: content.slice(0, 12000) })),
       updatedAt: serverTimestamp(),
     };
@@ -99,7 +103,7 @@ export function Chat({
     setError("");
     try {
       const reply = await streamChat(
-        { messages: next.slice(-20).map(({ role, content }) => ({ role, content })), locale, subject, fileIds: attached, image: img ?? undefined, doc: doc ?? undefined },
+        { messages: next.slice(-20).map(({ role, content }) => ({ role, content })), locale, subject, fileIds: attached, image: img ?? undefined, doc: doc ?? undefined, mode: tutor ? "tutor" : "normal" },
         (sofar) => setMsgs([...next, { role: "assistant", content: sofar }]),
       );
       const all: Msg[] = [...next, { role: "assistant", content: reply }];
@@ -174,6 +178,11 @@ export function Chat({
           )}
         </div>
       )}
+      <label className="check t-xs t-muted self-start" title={TU.hint}>
+        <input type="checkbox" checked={tutor} onChange={(e) => setTutor(e.target.checked)} />
+        <Icon name="bulb" size={14} />
+        <span><strong className="text-text">{TU.label}</strong> · {TU.hint}</span>
+      </label>
       {picking && (
         <Modal title={C.mine} onClose={() => setPicking(false)}>
           <FilePicker

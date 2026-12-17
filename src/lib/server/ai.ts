@@ -101,6 +101,8 @@ export async function generate(opts: {
   maxOutputTokens?: number;
   /** Another Gemini model for this request (the lighter chat model, for example). */
   model?: string;
+  /** Extra request settings, such as a lower video resolution. */
+  config?: Record<string, unknown>;
 }): Promise<string> {
   const contents = Array.isArray(opts.parts) && opts.parts.length && "role" in opts.parts[0]!
     ? (opts.parts as { role: "user" | "model"; parts: Part[] }[])
@@ -114,6 +116,7 @@ export async function generate(opts: {
         systemInstruction: `${opts.system}\n\n${SAFETY}`,
         maxOutputTokens: opts.maxOutputTokens ?? 16000,
         ...(opts.json ? { responseMimeType: "application/json", responseJsonSchema: opts.json } : {}),
+        ...opts.config,
       },
     });
   } catch (e) {
