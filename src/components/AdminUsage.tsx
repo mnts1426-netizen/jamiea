@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { auth } from "@/lib/firebase";
 import { useI18n } from "@/components/Providers";
+import { useP } from "@/lib/dictionary-plans";
 
 type Day = { day: string; ai: number; aiCached: number; aiBusy: number };
 type Usage = { days: Day[]; students: number; newToday: number; storageBytes: number; files: number };
@@ -13,8 +14,8 @@ const project = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? "";
 
 /** The admin page's usage card: how close the site is to the free plans' limits, so a limit never comes as a surprise. */
 export function AdminUsage() {
-  const { t, fmt } = useI18n();
-  const U = t.usage;
+  const { fmt } = useI18n();
+  const U = useP().site;
   const [data, setData] = useState<Usage | null>(null);
   const [error, setError] = useState(false);
 
@@ -27,7 +28,7 @@ export function AdminUsage() {
     })().catch(() => setError(true));
   }, []);
 
-  if (error) return <div className="card p-5 t-sm text-ink-2">{U.error}</div>;
+  if (error) return <div className="card p-5 t-sm t-muted">{U.error}</div>;
   if (!data) return <div className="card p-5 skeleton h-40" aria-busy="true" />;
 
   const today = data.days[0]!;
@@ -38,7 +39,7 @@ export function AdminUsage() {
   return (
     <section className="card p-5">
       <h2 className="t-h3">{U.title}</h2>
-      <p className="t-sm text-ink-2 mt-1">{U.lead}</p>
+      <p className="t-sm t-muted mt-1">{U.lead}</p>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-4">
         <Stat label={U.aiToday} value={today.ai} note={fmt(U.cachedNote, { n: today.aiCached })} />
@@ -56,14 +57,14 @@ export function AdminUsage() {
                 <div className="w-full rounded-t bg-primary/35" style={{ height: `${(d.aiCached / max) * 100}%` }} />
                 <div className="w-full bg-primary" style={{ height: `${(d.ai / max) * 100}%` }} />
               </div>
-              <span className="t-xs text-ink-2">{d.day.slice(8)}</span>
+              <span className="t-xs t-muted">{d.day.slice(8)}</span>
             </div>
           ))}
         </div>
-        <p className="t-xs text-ink-2 mt-2">{U.legend}</p>
+        <p className="t-xs t-muted mt-2">{U.legend}</p>
       </div>
 
-      <p className="t-sm text-ink-2 mt-4">
+      <p className="t-sm t-muted mt-4">
         {U.consoles}{" "}
         <a className="link" href={`https://console.firebase.google.com/project/${project}/firestore/usage`} target="_blank" rel="noreferrer">Firestore</a>
         {" · "}
@@ -76,9 +77,9 @@ export function AdminUsage() {
 function Stat({ label, value, note, warn }: { label: string; value: string | number; note: string; warn?: boolean }) {
   return (
     <div className={`rounded-xl border p-3 ${warn ? "border-warning" : "border-line"}`}>
-      <p className="t-xs text-ink-2">{label}</p>
+      <p className="t-xs t-muted">{label}</p>
       <p className="t-h2 mt-1 tabular-nums">{value}</p>
-      <p className={`t-xs mt-1 ${warn ? "text-warning" : "text-ink-2"}`}>{note}</p>
+      <p className={`t-xs mt-1 ${warn ? "text-warning" : "t-muted"}`}>{note}</p>
     </div>
   );
 }

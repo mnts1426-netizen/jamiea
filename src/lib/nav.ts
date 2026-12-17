@@ -55,6 +55,8 @@ export const SETTINGS_GROUP: NavGroup = { key: "settings", items: [
     { key: "account", href: "/account", icon: "user" },
     { key: "appearance", href: "/appearance", icon: "settings" },
     { key: "data", href: "/data", icon: "inbox" },
+    { key: "usage", href: "/usage", icon: "chart" },
+    { key: "plans", href: "/plans", icon: "star" },
   ],
 };
 

@@ -24,8 +24,14 @@ export type Profile = {
   name: string;
   username?: string;
   status: "pending" | "approved" | "suspended";
-  role: "student" | "admin";
+  role: "student" | "moderator" | "admin";
   plan: "free" | "basic" | "premium";
+  /** When a paid plan or trial ends (ms). Missing means it doesn't end. */
+  planUntil?: number;
+  planSource?: "admin" | "trial" | "code";
+  trialUsed?: boolean;
+  /** A discount code saved for when the student subscribes. */
+  discount?: { code: string; percent: number; plan: "basic" | "premium" };
   createdAt?: { toMillis(): number };
 };
 type AuthState = { user: User | null; profile: Profile | null; loading: boolean };

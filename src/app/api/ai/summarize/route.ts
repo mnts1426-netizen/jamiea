@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { errorResponse, readOwnFile, requireStudent, adminDb, HttpError } from "@/lib/server/firebase-admin";
-import { cachedAnswer, contentKey, filePart, generate, languageName, saveAnswer, spendQuota } from "@/lib/server/ai";
+import { cachedAnswer, contentKey, filePart, generate, languageName, saveAnswer, spend } from "@/lib/server/ai";
 
 const Body = z.object({
   fileId: z.string().min(1).optional(),
@@ -17,7 +17,8 @@ const LENGTH = {
 
 export async function POST(req: Request) {
   try {
-    const { uid, plan, createdAt } = await requireStudent(req);
+    const student = await requireStudent(req);
+    const { uid } = student;
     const body = Body.parse(await req.json());
     if (!body.fileId && !body.text) throw new HttpError(400, "fileId or text required");
 
@@ -35,7 +36,7 @@ export async function POST(req: Request) {
       return Response.json({ summary: shared });
     }
 
-    await spendQuota(uid, plan, createdAt);
+    await spend(student, "summary");
     const material = file ? filePart(file.contentType, file.data) : { text: `<material>\n${body.text}\n</material>` };
 
     const summary = await generate({

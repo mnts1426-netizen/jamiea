@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { errorResponse, HttpError, requireStudent } from "@/lib/server/firebase-admin";
-import { generate, languageName, spendQuota } from "@/lib/server/ai";
+import { generate, languageName, spend } from "@/lib/server/ai";
 
 /* A lecture recording, sent in parts of a few minutes from the browser, back as text. */
 
@@ -10,15 +10,19 @@ const Body = z.object({
   data: z.string().min(1).max(3_600_000),
   type: z.string().max(60),
   locale: z.enum(["ar", "en"]).default("ar"),
+  /** How long this part is, so it counts against the plan's audio minutes. */
+  seconds: z.number().min(0).max(3600).optional(),
 });
 
 export async function POST(req: Request) {
   try {
-    const { uid, plan, createdAt } = await requireStudent(req);
+    const student = await requireStudent(req);
     const body = Body.parse(await req.json());
     const mime = body.type.split(";")[0]!.trim();
     if (!AUDIO.includes(mime)) throw new HttpError(415, "unsupported audio type");
-    await spendQuota(uid, plan, createdAt);
+    // Without a length from the page, estimate it from the size (speech is about 4 KB a second).
+    const seconds = body.seconds ?? (body.data.length * 0.75) / 4000;
+    await spend(student, "transcribe", Math.max(0.1, seconds / 60));
     const text = await generate({
       system:
         "You transcribe university lectures. Write what the lecturer says, cleaned of filler words, in clear paragraphs. " +

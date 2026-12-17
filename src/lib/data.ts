@@ -169,10 +169,16 @@ export async function callApi<T>(url: string, body: unknown): Promise<T> {
   });
   if (!res.ok) {
     // The daily limit and a busy AI service are explained once, in a notice over the page (AiNotice).
+    const text = await res.text();
     if (res.status === 429 || res.status === 503) {
-      window.dispatchEvent(new CustomEvent("ai-notice", { detail: res.status === 429 ? "limit" : "busy" }));
+      // A limit comes back as JSON with which limit and when it refreshes.
+      let info: { reason?: string; resetAt?: number | null; limit?: number } = {};
+      try {
+        info = JSON.parse(text);
+      } catch {}
+      window.dispatchEvent(new CustomEvent("ai-notice", { detail: res.status === 429 ? { kind: "limit", ...info } : { kind: "busy" } }));
     }
-    throw new Error(await res.text());
+    throw new Error(text);
   }
   return (await res.json()) as T;
 }

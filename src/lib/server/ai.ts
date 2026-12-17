@@ -10,17 +10,38 @@ export const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 let client: GoogleGenAI | undefined;
 export const gemini = () => (client ??= new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY }));
 
-import { aiLimit, usageDay } from "@/lib/limits";
+import { COST, currentMeter, limitsFor, usageDay, type Meter, type UsageKind } from "@/lib/limits";
+import type { Student } from "./firebase-admin";
 
-/** Counts one AI request against the student's daily limit, and in the site-wide daily totals the admin page shows. */
-export async function spendQuota(uid: string, plan: string, createdAt?: number): Promise<void> {
-  const day = usageDay();
-  const ref = adminDb().doc(`users/${uid}/usage/${day}`);
-  const limit = aiLimit(plan, createdAt);
+/** A lighter, cheaper model for everyday chat on the free and student plans; "متفوق" chats with the main model. */
+export const CHAT_MODEL_LITE = process.env.GEMINI_CHAT_MODEL || "gemini-2.5-flash-lite";
+export const chatModel = (plan: string) => (plan === "premium" ? MODEL : CHAT_MODEL_LITE);
+
+/** Counts one AI request against the student's 5-hour window and weekly allowance (and audio minutes),
+    or refuses it with when the limit resets. Also adds it to the site-wide daily totals. */
+export async function spend(student: Student, kind: UsageKind, audioMinutes = 0): Promise<void> {
+  const cost = COST[kind];
+  const lim = limitsFor(student.plan, student.createdAt);
+  const ref = adminDb().doc(`users/${student.uid}/usage/meter`);
   await adminDb().runTransaction(async (tx) => {
-    const used = Number((await tx.get(ref)).data()?.count ?? 0);
-    if (used >= limit) throw new HttpError(429, "daily limit reached");
-    tx.set(ref, { count: FieldValue.increment(1) }, { merge: true });
+    const now = Date.now();
+    const raw = (await tx.get(ref)).data() as Meter | undefined;
+    const m = currentMeter(raw, now);
+    if (cost > 0 && m.winUsed + cost > lim.window)
+      throw new HttpError(429, "window limit", { reason: "window", resetAt: m.winResetAt, limit: lim.window });
+    if (cost > 0 && m.weekUsed + cost > lim.week)
+      throw new HttpError(429, "week limit", { reason: "week", resetAt: m.weekResetAt, limit: lim.week });
+    if (audioMinutes > 0 && m.audioUsed + audioMinutes > lim.audioMinutes)
+      throw new HttpError(429, "audio limit", { reason: "audio", resetAt: m.weekResetAt, limit: lim.audioMinutes });
+    const next: Meter = {
+      winStart: m.winResetAt ? raw!.winStart : now,
+      winUsed: m.winUsed + cost,
+      weekStart: m.weekResetAt ? raw!.weekStart : now,
+      weekUsed: m.weekUsed + cost,
+      audioUsed: Math.round((m.audioUsed + audioMinutes) * 10) / 10,
+      byKind: { ...m.byKind, [kind]: (m.byKind[kind] ?? 0) + Math.max(cost, 1) },
+    };
+    tx.set(ref, next);
   });
   countStat("ai");
 }
@@ -63,6 +84,8 @@ export async function generate(opts: {
   parts: Part[] | { role: "user" | "model"; parts: Part[] }[];
   json?: object;
   maxOutputTokens?: number;
+  /** Another Gemini model for this request (the lighter chat model, for example). */
+  model?: string;
 }): Promise<string> {
   const contents = Array.isArray(opts.parts) && opts.parts.length && "role" in opts.parts[0]!
     ? (opts.parts as { role: "user" | "model"; parts: Part[] }[])
@@ -70,7 +93,7 @@ export async function generate(opts: {
   let res;
   try {
     res = await gemini().models.generateContent({
-      model: MODEL,
+      model: opts.model ?? MODEL,
       contents,
       config: {
         systemInstruction: opts.system,

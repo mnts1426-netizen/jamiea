@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { adminDb, errorResponse, readOwnFile, requireStudent } from "@/lib/server/firebase-admin";
-import { cachedAnswer, contentKey, filePart, generate, saveAnswer, spendQuota } from "@/lib/server/ai";
+import { cachedAnswer, contentKey, filePart, generate, saveAnswer, spend } from "@/lib/server/ai";
 
 const Body = z.object({ fileId: z.string().min(1) });
 const Result = z.object({
@@ -11,13 +11,14 @@ const Result = z.object({
 
 export async function POST(req: Request) {
   try {
-    const { uid, plan, createdAt } = await requireStudent(req);
+    const student = await requireStudent(req);
+    const { uid } = student;
     const { fileId } = Body.parse(await req.json());
     const file = await readOwnFile(uid, fileId);
     // The same file uploaded by another student was already sorted: reuse that, with no new AI request.
     const key = `cls_${contentKey(file.data)}`;
     const shared = await cachedAnswer(key);
-    if (!shared) await spendQuota(uid, plan, createdAt);
+    if (!shared) await spend(student, "classify");
 
     const text = shared ?? await generate({
       system:

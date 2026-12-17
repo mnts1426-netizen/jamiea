@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { z } from "zod";
-import { adminDb, errorResponse, requireAdmin } from "@/lib/server/firebase-admin";
+import { adminDb, errorResponse, requireStaff } from "@/lib/server/firebase-admin";
 
 /* The owner's inbox: students' reports and ideas, the browser errors, and the announcements. */
 
@@ -9,7 +9,7 @@ const ms = (v: unknown) => (v as { toMillis?: () => number } | undefined)?.toMil
 export async function GET(req: Request) {
   await connection(); // per request, never prerendered
   try {
-    await requireAdmin(req);
+    await requireStaff(req);
     const [fb, er, an] = await Promise.all([
       adminDb().collection("feedback").orderBy("createdAt", "desc").limit(100).get(),
       adminDb().collection("errors").orderBy("lastAt", "desc").limit(100).get(),
@@ -29,7 +29,7 @@ const Action = z.object({ col: z.enum(["feedback", "errors"]), id: z.string().mi
 
 export async function POST(req: Request) {
   try {
-    await requireAdmin(req);
+    await requireStaff(req);
     const a = Action.parse(await req.json());
     const ref = adminDb().doc(`${a.col}/${a.id}`);
     if (a.action === "delete") await ref.delete();

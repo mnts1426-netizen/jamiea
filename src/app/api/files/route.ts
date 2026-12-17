@@ -2,7 +2,9 @@ import { z } from "zod";
 import { adminDb, errorResponse, HttpError, requireStudent } from "@/lib/server/firebase-admin";
 import { bucket, keyKind } from "@/lib/server/storage";
 
+import { AggregateField } from "firebase-admin/firestore";
 import { MAX_UPLOAD as MAX, UPLOAD_TYPES } from "@/lib/fileTypes";
+import { limitsFor } from "@/lib/limits";
 
 const Body = z.discriminatedUnion("action", [
   // Before uploading: a one-time link to put one file in the student's own folder.
@@ -22,11 +24,16 @@ async function ownPath(uid: string, fileId: string): Promise<string> {
 
 export async function POST(req: Request) {
   try {
-    const { uid } = await requireStudent(req);
+    const student = await requireStudent(req);
+    const { uid } = student;
     const body = Body.parse(await req.json());
 
     if (body.action === "upload") {
       if (body.size > MAX) throw new HttpError(413, "file too big");
+      // Each plan has its own storage space.
+      const limitMB = limitsFor(student.plan).storageMB;
+      const used = (await adminDb().collection(`users/${uid}/files`).aggregate({ bytes: AggregateField.sum("size") }).get()).data().bytes ?? 0;
+      if (Number(used) + body.size > limitMB * 1024 * 1024) throw new HttpError(429, "storage full", { reason: "storage", limit: limitMB });
       const safe = body.name.replace(/[^\p{L}\p{N}._-]+/gu, "_").slice(-120);
       const path = `users/${uid}/${Date.now()}-${safe}`;
       const { data, error } = await bucket().createSignedUploadUrl(path);
