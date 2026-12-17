@@ -18,6 +18,8 @@ export type Room = {
   index: number;
   qStart: number;
   reveal: { index: number; answer: number; explanation: string; counts: number[] } | null;
+  /** When the current answer was shown (server time). */
+  revealAt?: number;
   expiresAt: number;
 };
 export type Player = {

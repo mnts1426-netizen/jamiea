@@ -168,3 +168,13 @@
 - **صوت عربي أوضح بدون تكلفة**: نختار أفضل صوت في جهاز الطالب (الأصوات الطبيعية مثل Edge «Natural» وGoogle وApple Premium قبل الأصوات العادية)، مع اختيار الصوت والسرعة وحفظهم، وقراءة المعادلات البسيطة بالكلام بدل الرموز. أصوات Gemini TTS حدها المجاني صار صغير جدًا، فما تناسب عدد الطلاب.
 - **توحيد التصميم**: `rounded-xl/2xl/3xl` وأحجام النص في Tailwind صارت تتبع متغيرات المنصة (`--radius-*` و`--fs-*`)، فكل الصفحات القديمة والجديدة تلتزم بنفس الزوايا وحجم الخط، وتتغير مع اختيارات «مظهري».
 - ما غيّرنا `LEGAL_VERSION` لإضافة بند الدعوات، لأنه ميزة اختيارية لصالح الطالب، وما نبي نطلب من الكل الموافقة مرة ثانية بنفس اليوم.
+
+## 2026-12-17: Batch 10, fixes for the problems students may meet
+- Per-student burst limit: at most 6 AI requests a minute, so one student cannot use up the free per-minute allowance that every student shares. The notice says to try again in under a minute.
+- When Gemini answers 429, the request is tried once on each other configured model (main, lite, and GEMINI_FALLBACK_MODELS) before "busy": each model has its own free allowance.
+- A part of a YouTube video is read once for the whole platform (sourceCache, keyed by the video address and start minute). The next student gets the saved account for 2 units ("videoSaved") instead of 20. Only real accounts (over 400 characters) are kept.
+- Video files show "Next part (from minute N)", which reads the following 30 minutes into a new file.
+- "Paste text" in Add link: the student pastes a page's text (sign-in pages, script-drawn pages). It uses no units, is saved like a web source, and opens as plain text.
+- Live challenge: if the host's page is closed, players' pages reveal the answer 4 s after time is up and move on 25 s after a shown answer. "next" from a player names the question it moves on from and runs in a transaction, so many players asking at once move the room one step.
+- A missing device voice shows how to install one (Android and iPhone).
+- Anki packages (.apkg/.colpkg, including the zstd-compressed format) are read in the browser with sql.js (wasm in public/sqljs) and fzstd, loaded only when a package is chosen. Cloze notes become a gap on the front and the full sentence on the back.

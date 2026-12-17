@@ -93,6 +93,7 @@ const ar = {
       transcribe: "تفريغ الصوت",
       video: "فيديوهات يوتيوب",
       web: "صفحات الإنترنت",
+      videoSaved: "فيديوهات مقروءة من قبل",
       classify: "تصنيف الملفات",
     } as Record<UsageKind, string>,
     units: "{n} وحدة",
@@ -115,6 +116,8 @@ const ar = {
   limit: {
     window: "وصلت حد الـ 5 ساعات",
     windowBody: "يتجدد بعد {time}. ملخصاتك واختباراتك المحفوظة تفتحها عادي.",
+    burst: "لحظة، طلبات كثيرة ورا بعض",
+    burstBody: "عشان المساعد يبقى سريع للكل، فيه حد للطلبات في الدقيقة. جرّب بعد {time}.",
     week: "وصلت الحد الأسبوعي",
     weekBody: "يتجدد بعد {time}. تقدر تاخذ من حصة الأسبوع الجاي، أو ترقّي باقتك لحدود أعلى.",
     borrowNow: "خذ من حصة الأسبوع الجاي",
@@ -271,6 +274,7 @@ const en: PlansDict = {
       transcribe: "Audio to text",
       video: "YouTube videos",
       web: "Web pages",
+      videoSaved: "Videos already read",
       classify: "Sorting files",
     },
     units: "{n} units",
@@ -293,6 +297,8 @@ const en: PlansDict = {
   limit: {
     window: "You've reached the 5-hour limit",
     windowBody: "It refreshes in {time}. Your saved summaries and quizzes still open as usual.",
+    burst: "One moment: many requests in a row",
+    burstBody: "To keep the assistant fast for everyone there is a per-minute limit. Try again in {time}.",
     week: "You've reached the weekly limit",
     weekBody: "It refreshes in {time}. You can take from next week's allowance, or upgrade for higher limits.",
     borrowNow: "Take from next week",

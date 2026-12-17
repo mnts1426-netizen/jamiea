@@ -17,6 +17,7 @@ export function Speak({ text }: { text: string }) {
   const [rate, setRate] = useState(1);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [voice, setVoice] = useState("");
+  const [tried, setTried] = useState(false);
 
   useEffect(() => {
     const synth = window.speechSynthesis;
@@ -63,7 +64,10 @@ export function Speak({ text }: { text: string }) {
           if (on) {
             window.speechSynthesis.cancel();
             setOn(false);
-          } else start();
+          } else {
+            setTried(true);
+            start();
+          }
         }}
       >
         <Icon name={on ? "stop" : "play"} size={16} /> {on ? x.stopListening : x.listen}
@@ -98,6 +102,7 @@ export function Speak({ text }: { text: string }) {
           ))}
         </select>
       )}
+      {tried && voices.length === 0 && <p className="t-xs t-muted basis-full" role="status">{V.noVoice}</p>}
     </div>
   );
 }

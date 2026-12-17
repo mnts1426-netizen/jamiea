@@ -78,10 +78,10 @@ export async function readOwnFile(uid: string, fileId: string) {
   const meta = snap.data();
   if (!meta) throw new HttpError(404, "file not found");
   // A web page or video added as a source keeps its text in Firestore, not in storage.
-  if (meta.url) {
+  if (meta.url || meta.source) {
     const text = (await adminDb().doc(`users/${uid}/fileText/${fileId}`).get()).data()?.text;
     if (typeof text !== "string") throw new HttpError(404, "file not found");
-    return { meta, data: Buffer.from(`${meta.name}\n${meta.url}\n\n${text}`, "utf8").toString("base64"), contentType: "text/plain" };
+    return { meta, data: Buffer.from(`${meta.name}\n${meta.url ?? ""}\n\n${text}`, "utf8").toString("base64"), contentType: "text/plain" };
   }
   const path = String(meta.path);
   if (!path.startsWith(`users/${uid}/`)) throw new HttpError(403, "forbidden");

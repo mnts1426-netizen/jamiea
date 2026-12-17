@@ -46,8 +46,13 @@ export async function POST(req: Request) {
 
     // A web page or video source: open its address; deleting it removes its saved text.
     const meta = (await adminDb().doc(`users/${uid}/files/${body.fileId}`).get()).data();
-    if (typeof meta?.url === "string" && meta.url) {
-      if (body.action === "open") return Response.json({ url: meta.url });
+    if ((typeof meta?.url === "string" && meta.url) || meta?.source) {
+      if (body.action === "open") {
+        if (meta?.url) return Response.json({ url: meta.url });
+        // Pasted text has no address: the text itself is sent and shown in the browser.
+        const text = (await adminDb().doc(`users/${uid}/fileText/${body.fileId}`).get()).data()?.text;
+        return Response.json({ text: typeof text === "string" ? text : "" });
+      }
       await adminDb().doc(`users/${uid}/fileText/${body.fileId}`).delete();
       return Response.json({ ok: true });
     }

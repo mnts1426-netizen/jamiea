@@ -20,7 +20,7 @@ import { Speak } from "@/components/Speak";
 import { MindMap, mapToMarkdown, type MapNode } from "@/components/MindMap";
 import { Recorder } from "@/components/Recorder";
 import { SlideDeck, InfographicView, deckToMarkdown, infoToMarkdown, type Deck, type Infographic } from "@/components/Visuals";
-import { AddLink } from "@/components/AddLink";
+import { AddLink, NextPart } from "@/components/AddLink";
 import { usePlay } from "@/lib/dictionary-play";
 import { roomCall } from "@/lib/rooms";
 import { CardsTab, FilePicker, MockExam, NotesTab, saveAttempt } from "@/components/SubjectExtras";
@@ -219,7 +219,9 @@ export default function SubjectPage() {
   const open = async (file: FileItem) => {
     const win = window.open("", "_blank");
     try {
-      const { url } = await callApi<{ url: string }>("/api/files", { action: "open", fileId: file.id });
+      const r = await callApi<{ url?: string; text?: string }>("/api/files", { action: "open", fileId: file.id });
+      // Pasted text has no address: it opens as a plain text page made here.
+      const url = r.url || URL.createObjectURL(new Blob([r.text ?? ""], { type: "text/plain;charset=utf-8" }));
       if (win) win.location.href = url;
       else window.location.assign(url);
     } catch {
@@ -337,7 +339,8 @@ export default function SubjectPage() {
                   <button onClick={() => open(f)} className="truncate text-start font-semibold hover:text-acc" title={t.open}>
                     {f.name}
                   </button>
-                  <span className="text-xs text-mute">{f.url ? hostOf(f.url) : `${(f.size / 1024 / 1024).toFixed(1)} MB`}{f.duration ? ` · ${fmt(md.audio.length, { m: Math.round(f.duration / 60) })}` : ""}</span>
+                  <span className="text-xs text-mute">{f.url ? hostOf(f.url) : f.source ? pl.links.pasted : `${(f.size / 1024 / 1024).toFixed(1)} MB`}{f.duration ? ` · ${fmt(md.audio.length, { m: Math.round(f.duration / 60) })}` : ""}</span>
+                  {f.source === "youtube" && f.url && <NextPart file={f} subjectId={id} onDone={(m) => setLinkMsg(m)} />}
                 </div>
                 <button className="text-mute hover:text-bad" onClick={() => remove(f)} aria-label={t.delete}>
                   <Icon name="trash" size={18} />
