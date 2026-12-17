@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { PageHeader } from "@/components/ui";
+import { Icon } from "@/components/Icon";
 import { Meter } from "@/components/UsageMeters";
 import { useI18n } from "@/components/Providers";
 import { callApi, useCol, type FileItem } from "@/lib/data";
@@ -13,7 +14,7 @@ import { useUsage } from "@/lib/quota";
 /* "استهلاكي": every limit with when it refreshes, and where this week's usage went. */
 export default function UsagePage() {
   const P = useP();
-  const { fmt } = useI18n();
+  const { fmt, locale } = useI18n();
   const u = useUsage();
   const files = useCol<FileItem>("files");
   const usedMB = Math.round((files.items.reduce((a, f) => a + (f.size || 0), 0) / 1024 ** 2) * 10) / 10;
@@ -35,6 +36,12 @@ export default function UsagePage() {
             <Meter label={P.usage.window} used={u.winUsed} limit={u.limits.window} resetAt={u.winResetAt} />
             <Meter label={P.usage.week} used={u.weekUsed} limit={u.limits.week + u.borrowed} resetAt={u.weekResetAt} />
             {u.borrowed > 0 && <p className="t-xs t-muted -mt-3">{fmt(P.usage.borrowed, { n: u.borrowed })}</p>}
+            {u.saved > 0 && (
+              <p className="t-sm -mt-2 flex items-center gap-2">
+                <Icon name="wallet" size={16} />
+                {fmt(P.usage.saved, { n: u.saved, date: new Date(u.savedNextEnd ?? 0).toLocaleDateString(locale === "ar" ? "ar-SA-u-ca-gregory" : "en-GB", { day: "numeric", month: "long" }) })}
+              </p>
+            )}
             <Meter label={P.usage.audio} used={u.audioUsed} limit={u.limits.audioMinutes} resetAt={u.weekResetAt} />
             {files.ready && <Meter label={P.usage.storage} used={usedMB} limit={u.limits.storageMB} resetAt={null} unit=" MB" />}
             {u.isNew && <p className="alert alert-info">{P.usage.newNote}</p>}
@@ -76,7 +83,7 @@ export default function UsagePage() {
 /** Moves units from next week's allowance into this week. */
 function Borrow({ room }: { room: number }) {
   const B = useP().borrow;
-  const { fmt } = useI18n();
+  const { fmt, locale } = useI18n();
   const [n, setN] = useState(Math.min(50, room));
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);

@@ -10,7 +10,7 @@ export const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 let client: GoogleGenAI | undefined;
 export const gemini = () => (client ??= new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY }));
 
-import { COST, currentMeter, limitsFor, usageDay, type Meter, type UsageKind } from "@/lib/limits";
+import { COST, currentMeter, limitsFor, savedLots, takeSaved, usageDay, type Meter, type UsageKind } from "@/lib/limits";
 import type { Student } from "./firebase-admin";
 
 /** A lighter, cheaper model for everyday chat on the free and student plans; "متفوق" chats with the main model. */
@@ -39,7 +39,11 @@ export async function spend(student: Student, kind: UsageKind, audioMinutes = 0)
       throw new HttpError(429, "burst limit", { reason: "burst", resetAt: raw!.burstStart! + BURST_MS, limit: BURST_MAX });
     if (cost > 0 && m.winUsed + cost > lim.window)
       throw new HttpError(429, "window limit", { reason: "window", resetAt: m.winResetAt, limit: lim.window });
-    if (cost > 0 && m.weekUsed + cost > lim.week + m.borrowed)
+    // This week's allowance is used first, then units carried over from past weeks (oldest first).
+    const lots = savedLots(raw, now);
+    const fromWeek = Math.min(cost, Math.max(0, lim.week + m.borrowed - m.weekUsed));
+    const fromSaved = cost - fromWeek;
+    if (cost > 0 && fromSaved > m.saved)
       throw new HttpError(429, "week limit", { reason: "week", resetAt: m.weekResetAt, limit: lim.week });
     if (audioMinutes > 0 && m.audioUsed + audioMinutes > lim.audioMinutes)
       throw new HttpError(429, "audio limit", { reason: "audio", resetAt: m.weekResetAt, limit: lim.audioMinutes });
@@ -47,7 +51,9 @@ export async function spend(student: Student, kind: UsageKind, audioMinutes = 0)
       winStart: m.winResetAt ? raw!.winStart : now,
       winUsed: m.winUsed + cost,
       weekStart: m.weekResetAt ? raw!.weekStart : now,
-      weekUsed: m.weekUsed + cost,
+      weekUsed: m.weekUsed + fromWeek,
+      weekLimit: m.weekResetAt ? (raw!.weekLimit ?? lim.week) : lim.week,
+      saved: takeSaved(lots, fromSaved),
       borrowed: m.borrowed,
       audioUsed: Math.round((m.audioUsed + audioMinutes) * 10) / 10,
       byKind: { ...m.byKind, [kind]: (m.byKind[kind] ?? 0) + Math.max(cost, 1) },

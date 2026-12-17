@@ -4,7 +4,9 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
     function isAdmin() { return signedIn() && me().role == 'admin'; }
-    function isActive() { return signedIn() && (me().status == 'approved' || me().role == 'admin'); }
+    // A sign-in older than the student's "sign out of the other devices" (signOutAt, ms) no longer counts.
+    function current() { return request.auth.token.auth_time * 1000 >= me().get('signOutAt', 0) - 1000; }
+    function isActive() { return signedIn() && (me().status == 'approved' || me().role == 'admin') && current(); }
 
     match /users/{uid} {
       // A student creates their own profile as a student on the free plan.
