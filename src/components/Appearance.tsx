@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { doc, onSnapshot, setDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/components/Providers";
+import { SITE_LOOK, SITE_THEME } from "@/lib/look";
 
 /* The student's own look for the platform ("مظهري"): accent colour, surfaces, font, text size,
    corners, background and effects, plus their university name, college and logo.
@@ -30,15 +31,18 @@ export type Look = {
 export type Identity = { university: string; college: string; logo: string };
 export type AppearanceState = Look & Identity;
 
-export const DEFAULT_LOOK: Look = {
+/** The platform's own look, chosen by the owner: a new student starts with it, and "reset" goes back to it. */
+export const DEFAULT_LOOK: Look = { ...SITE_LOOK };
+/** The earlier plain look, kept as a ready-made choice. */
+const CLASSIC_LOOK: Look = {
   accent: "default", surface: "default", radius: "default", font: "plex", bg: "plain", scale: 1, glass: false, glow: false,
 };
 const DEFAULT_IDENTITY: Identity = { university: "", college: "", logo: "" };
 
-export const PRESETS: Record<"default" | "future" | "tech" | "calm" | "paper", { look: Look; theme?: "light" | "dark" }> = {
-  default: { look: DEFAULT_LOOK },
+export const PRESETS: Record<"default" | "future" | "classic" | "calm" | "paper", { look: Look; theme?: "light" | "dark" }> = {
+  default: { look: DEFAULT_LOOK, theme: SITE_THEME },
   future: { look: { accent: "violet", surface: "deep", radius: "default", font: "readex", bg: "aurora", scale: 1, glass: true, glow: true }, theme: "dark" },
-  tech: { look: { accent: "teal", surface: "deep", radius: "sharp", font: "rubik", bg: "grid", scale: 1, glass: false, glow: true }, theme: "dark" },
+  classic: { look: CLASSIC_LOOK, theme: "light" },
   calm: { look: { accent: "mint", surface: "default", radius: "round", font: "tajawal", bg: "plain", scale: 1, glass: false, glow: false } },
   paper: { look: { accent: "orange", surface: "warm", radius: "default", font: "almarai", bg: "plain", scale: 1, glass: false, glow: false }, theme: "light" },
 };
