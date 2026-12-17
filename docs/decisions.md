@@ -200,3 +200,8 @@
 - robots.txt and sitemap.xml: search engines see only the welcome, sign-in and legal pages; students' pages and shared links stay out of search.
 - An automatic accessibility check (axe, WCAG 2 A/AA) on 24 pages, on a computer and a phone, in light and dark. Every finding is fixed: the closed assistant panel can no longer be reached with Tab, progress bars have names, the assistant button has a name on phones, days of other months in the calendar and locked badges no longer fade below 4.5:1 contrast, the welcome and sign-in pages have a main region and a top heading, and side panels have their own labels.
 - A "skip to content" link appears on the first Tab press, and Escape closes the assistant panel.
+
+## 2026-12-17: Upload fix
+
+- Uploads failed because the storage check (added in batch 11) asked Firestore for a filtered sum, which needs an index the project does not have. The device files are now read one field each and added up in the server, so no index is needed.
+- Storage keys accept English letters and digits only, so a file with an Arabic name is stored under a plain name such as `file.pdf`. The student still sees the real name, which is saved separately.

@@ -35,13 +35,19 @@ export async function POST(req: Request) {
       const limitMB = limitsFor(student.plan, undefined, Date.now(), student.quota).storageMB;
       // Only copies still in the cloud count: originals kept on the student's device take no space here.
       const files = adminDb().collection(`users/${uid}/files`);
+      // (A filtered sum would need a composite index; the device files are read one field each and added here.)
       const [all, local] = await Promise.all([
         files.aggregate({ bytes: AggregateField.sum("size") }).get(),
-        files.where("device", "==", true).aggregate({ bytes: AggregateField.sum("size") }).get(),
+        files.where("device", "==", true).select("size").get(),
       ]);
-      const used = Number(all.data().bytes ?? 0) - Number(local.data().bytes ?? 0);
+      const onDevice = local.docs.reduce((n, d) => n + (Number(d.get("size")) || 0), 0);
+      const used = Number(all.data().bytes ?? 0) - onDevice;
       if (Number(used) + body.size > limitMB * 1024 * 1024) throw new HttpError(429, "storage full", { reason: "storage", limit: limitMB });
-      const safe = body.name.replace(/[^\p{L}\p{N}._-]+/gu, "_").slice(-120);
+      // Storage keys accept English letters, digits and a few marks only: an Arabic name is replaced, and the
+      // file keeps its real name in the student's list (saved separately by the browser).
+      const ext = /\.[A-Za-z0-9]{1,8}$/.exec(body.name)?.[0] ?? "";
+      const base = body.name.slice(0, body.name.length - ext.length).replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^_+|_+$/g, "").slice(-100);
+      const safe = `${base || "file"}${ext}`;
       const path = `users/${uid}/${Date.now()}-${safe}`;
       const { data, error } = await bucket().createSignedUploadUrl(path);
       if (error || !data) {
