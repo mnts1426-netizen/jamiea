@@ -182,3 +182,8 @@
 - Live challenge: if the host's page is closed, players' pages reveal the answer 4 s after time is up and move on 25 s after a shown answer. "next" from a player names the question it moves on from and runs in a transaction, so many players asking at once move the room one step.
 - A missing device voice shows how to install one (Android and iPhone).
 - Anki packages (.apkg/.colpkg, including the zstd-compressed format) are read in the browser with sql.js (wasm in public/sqljs) and fzstd, loaded only when a package is chosen. Cloze notes become a gap on the front and the full sentence on the back.
+
+## 2026-12-17: Batch 11, file originals on the student's device
+- Supabase's free plan has 1 GB for the whole platform. Each upload is now also kept in the browser (IndexedDB, `src/lib/localFiles.ts`), and a PDF's text (with "[[page N]]" markers) or a text file is saved to fileText at upload.
+- /api/files queues every upload in `expiring/{hash of path}`. The daily job (now every day) removes cloud copies older than 2 days once their text is saved (office files are read on the server), marks the file `device: true` and `path: ""`. Recordings wait up to 14 days unless transcribed. Pictures and scanned PDFs (no text) stay in the cloud. KEEP_CLOUD_PLANS keeps whole plans in the cloud once storage is paid for. The removal runs only when EXPIRE_CLOUD_COPIES=on, since removed copies cannot come back; until the owner turns it on, files are only also kept on the device.
+- Device files: the study tools read the saved text (page ranges still work on the markers); opening the original works where it was uploaded, otherwise a notice says where it is. Storage quota counts only cloud copies. Privacy page explains it.
