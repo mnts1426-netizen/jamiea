@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { PageHeader } from "@/components/ui";
 import { Meter } from "@/components/UsageMeters";
 import { useI18n } from "@/components/Providers";
-import { useCol, type FileItem } from "@/lib/data";
+import { callApi, useCol, type FileItem } from "@/lib/data";
 import { useP } from "@/lib/dictionary-plans";
 import { USAGE_KINDS } from "@/lib/limits";
 import { useUsage } from "@/lib/quota";
@@ -32,7 +33,8 @@ export default function UsagePage() {
         {u.ready ? (
           <>
             <Meter label={P.usage.window} used={u.winUsed} limit={u.limits.window} resetAt={u.winResetAt} />
-            <Meter label={P.usage.week} used={u.weekUsed} limit={u.limits.week} resetAt={u.weekResetAt} />
+            <Meter label={P.usage.week} used={u.weekUsed} limit={u.limits.week + u.borrowed} resetAt={u.weekResetAt} />
+            {u.borrowed > 0 && <p className="t-xs t-muted -mt-3">{fmt(P.usage.borrowed, { n: u.borrowed })}</p>}
             <Meter label={P.usage.audio} used={u.audioUsed} limit={u.limits.audioMinutes} resetAt={u.weekResetAt} />
             {files.ready && <Meter label={P.usage.storage} used={usedMB} limit={u.limits.storageMB} resetAt={null} unit=" MB" />}
             {u.isNew && <p className="alert alert-info">{P.usage.newNote}</p>}
@@ -41,6 +43,8 @@ export default function UsagePage() {
           [0, 1, 2].map((i) => <div key={i} className="skeleton h-12" />)
         )}
       </section>
+
+      {u.ready && <Borrow room={u.limits.week - u.borrowed} />}
 
       <section className="card flex flex-col gap-4 p-6">
         <h2 className="t-h3">{P.usage.where}</h2>
@@ -66,5 +70,51 @@ export default function UsagePage() {
         <p className="t-xs t-muted">{P.unitsHelp}</p>
       </section>
     </div>
+  );
+}
+
+/** Moves units from next week's allowance into this week. */
+function Borrow({ room }: { room: number }) {
+  const B = useP().borrow;
+  const { fmt } = useI18n();
+  const [n, setN] = useState(Math.min(50, room));
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const take = async () => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      await callApi("/api/usage/borrow", { units: n });
+      setMsg({ ok: true, text: fmt(B.done, { n }) });
+    } catch {
+      setMsg({ ok: false, text: B.error });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section id="borrow" className="card flex scroll-mt-20 flex-col gap-3 p-6">
+      <h2 className="t-h3">{B.title}</h2>
+      <p className="t-sm t-muted">{B.body}</p>
+      {room <= 0 ? (
+        <p className="t-sm">{B.none}</p>
+      ) : (
+        <form
+          className="flex flex-wrap items-end gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void take();
+          }}
+        >
+          <label className="field">
+            <span className="field-label">{B.amount}</span>
+            <input className="input !w-32" type="number" dir="ltr" min={1} max={room} value={n} onChange={(e) => setN(Math.max(1, Math.min(room, Math.trunc(Number(e.target.value) || 1))))} />
+          </label>
+          <button type="button" className="btn btn-ghost" onClick={() => setN(room)}>{fmt(B.all, { n: room })}</button>
+          <button className="btn btn-primary" disabled={busy || n < 1}>{B.take}</button>
+        </form>
+      )}
+      {msg && <p className={`t-sm ${msg.ok ? "text-ok" : "text-bad"}`} role="status">{msg.text}</p>}
+    </section>
   );
 }

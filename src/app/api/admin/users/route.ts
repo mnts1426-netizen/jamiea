@@ -49,7 +49,7 @@ export async function GET(req: Request) {
       const m = currentMeter(meters[i]?.data() as Meter | undefined, now);
       const seen = lastSeen.get(d.id);
       return {
-        usage: { week: m.weekUsed, weekLimit: lim.week, window: m.winUsed, windowLimit: lim.window, audio: m.audioUsed, audioLimit: lim.audioMinutes, storageMB: lim.storageMB },
+        usage: { week: m.weekUsed, weekLimit: lim.week + m.borrowed, window: m.winUsed, windowLimit: lim.window, audio: m.audioUsed, audioLimit: lim.audioMinutes, storageMB: lim.storageMB },
         quota: quota ?? null,
         lastSeen: seen ? Date.parse(seen) : null,
         id: d.id,

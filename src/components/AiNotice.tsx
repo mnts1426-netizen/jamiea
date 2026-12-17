@@ -50,8 +50,11 @@ export function AiNotice() {
         <div className="min-w-0 flex-1">
           <p className="font-semibold">{title}</p>
           <p className="t-sm mt-1">{body}</p>
+          {n.kind === "limit" && n.reason === "week" && (
+            <Link href="/usage#borrow" className="btn btn-soft btn-sm mt-2" onClick={() => setN(null)}>{L.borrowNow}</Link>
+          )}
           {n.kind === "limit" && (
-            <Link href="/usage" className="link t-sm mt-1 inline-block" onClick={() => setN(null)}>{L.details}</Link>
+            <Link href="/usage" className="link t-sm mt-1 ms-2 inline-block" onClick={() => setN(null)}>{L.details}</Link>
           )}
         </div>
         <button className="btn btn-text btn-icon !min-h-8 !w-8" onClick={() => setN(null)} aria-label={t.ann.dismiss}>

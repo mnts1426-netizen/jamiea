@@ -42,7 +42,7 @@ export function UsageCard() {
       {u.ready ? (
         <>
           <Meter label={P.usage.window} used={u.winUsed} limit={u.limits.window} resetAt={u.winResetAt} />
-          <Meter label={P.usage.week} used={u.weekUsed} limit={u.limits.week} resetAt={u.weekResetAt} />
+          <Meter label={P.usage.week} used={u.weekUsed} limit={u.limits.week + u.borrowed} resetAt={u.weekResetAt} />
         </>
       ) : (
         <><div className="skeleton h-10" /><div className="skeleton h-10" /></>
