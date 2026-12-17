@@ -1,6 +1,7 @@
 "use client";
 
 import { SITE_THEME } from "@/lib/look";
+import type { Quota } from "@/lib/limits";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
@@ -34,6 +35,8 @@ export type Profile = {
   /** A discount code saved for when the student subscribes. */
   discount?: { code: string; percent: number; plan: "basic" | "premium" };
   createdAt?: { toMillis(): number };
+  /** The owner's change to this student's limits. */
+  quota?: Quota;
 };
 type AuthState = { user: User | null; profile: Profile | null; loading: boolean };
 const AuthCtx = createContext<AuthState>({ user: null, profile: null, loading: true });
