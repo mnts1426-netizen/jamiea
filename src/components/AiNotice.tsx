@@ -40,6 +40,8 @@ export function AiNotice() {
         ? [L.week, L.weekBody.replace("{time}", time)]
         : n.reason === "audio"
           ? [L.audio, L.audioBody.replace("{time}", time)]
+          : n.reason === "burst"
+            ? [L.burst, L.burstBody.replace("{time}", time)]
           : n.reason === "storage"
             ? [L.storage, L.storageBody.replace("{t}", n.limit ? `${n.limit} MB` : "")]
             : [L.window, L.windowBody.replace("{time}", time)];

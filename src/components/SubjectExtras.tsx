@@ -14,7 +14,7 @@ import { QuizView } from "@/components/QuizView";
 import { FlashDeck } from "@/components/FlashDeck";
 import { Modal } from "@/components/Modal";
 import { usePlay } from "@/lib/dictionary-play";
-import { parseCards } from "@/lib/importCards";
+import { parseApkg, parseCards } from "@/lib/importCards";
 
 /* Pieces of the subject page: notes, flashcards, the mock exam and the file picker for the AI tools. */
 
@@ -300,6 +300,8 @@ function ImportCards({ onClose, onSave }: { onClose: () => void; onSave: (cards:
   const P = usePlay().importCards;
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [bad, setBad] = useState(false);
   const cards = parseCards(text);
   return (
     <Modal title={P.title} onClose={onClose}>
@@ -313,14 +315,30 @@ function ImportCards({ onClose, onSave }: { onClose: () => void; onSave: (cards:
           <span className="field-label">{P.file}</span>
           <input
             type="file"
-            accept=".txt,.csv,.tsv,text/plain,text/csv"
+            accept=".apkg,.colpkg,.txt,.csv,.tsv,text/plain,text/csv"
             className="t-sm"
             onChange={async (e) => {
               const f = e.target.files?.[0];
-              if (f && f.size < 3_000_000) setText(await f.text());
+              setBad(false);
+              if (!f) return;
+              if (/\.(apkg|colpkg)$/i.test(f.name)) {
+                // An Anki package is read here in the browser; its cards become lines like a text export.
+                if (f.size > 60_000_000) return setBad(true);
+                setReading(true);
+                try {
+                  const found = await parseApkg(f);
+                  if (found.length) setText(found.map((c) => `${c.front}\t${c.back}`).join("\n"));
+                  else setBad(true);
+                } catch {
+                  setBad(true);
+                }
+                setReading(false);
+              } else if (f.size < 3_000_000) setText(await f.text());
             }}
           />
         </label>
+        {reading && <p className="t-sm t-muted flex items-center gap-2" role="status"><span className="spinner" /> {P.reading}</p>}
+        {bad && <p className="alert alert-warning" role="alert">{P.badApkg}</p>}
         {text.trim() && (
           cards.length ? (
             <div className="flex flex-col gap-2">

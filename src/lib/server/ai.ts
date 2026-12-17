@@ -17,6 +17,10 @@ import type { Student } from "./firebase-admin";
 export const CHAT_MODEL_LITE = process.env.GEMINI_CHAT_MODEL || "gemini-2.5-flash-lite";
 export const chatModel = (plan: string) => (plan === "premium" ? MODEL : CHAT_MODEL_LITE);
 
+/** At most this many AI requests from one student in any one minute. */
+const BURST_MAX = 6;
+const BURST_MS = 60_000;
+
 /** Counts one AI request against the student's 5-hour window and weekly allowance (and audio minutes),
     or refuses it with when the limit resets. Also adds it to the site-wide daily totals. */
 export async function spend(student: Student, kind: UsageKind, audioMinutes = 0): Promise<void> {
@@ -27,6 +31,12 @@ export async function spend(student: Student, kind: UsageKind, audioMinutes = 0)
     const now = Date.now();
     const raw = (await tx.get(ref)).data() as Meter | undefined;
     const m = currentMeter(raw, now);
+    // A short burst limit per student, so one student sending request after request cannot use up
+    // the AI service's per-minute allowance that every other student shares.
+    const burstOpen = !!raw?.burstStart && now - raw.burstStart < BURST_MS;
+    const burstUsed = burstOpen ? (raw?.burstCount ?? 0) : 0;
+    if (cost > 0 && burstUsed >= BURST_MAX)
+      throw new HttpError(429, "burst limit", { reason: "burst", resetAt: raw!.burstStart! + BURST_MS, limit: BURST_MAX });
     if (cost > 0 && m.winUsed + cost > lim.window)
       throw new HttpError(429, "window limit", { reason: "window", resetAt: m.winResetAt, limit: lim.window });
     if (cost > 0 && m.weekUsed + cost > lim.week + m.borrowed)
@@ -41,6 +51,8 @@ export async function spend(student: Student, kind: UsageKind, audioMinutes = 0)
       borrowed: m.borrowed,
       audioUsed: Math.round((m.audioUsed + audioMinutes) * 10) / 10,
       byKind: { ...m.byKind, [kind]: (m.byKind[kind] ?? 0) + Math.max(cost, 1) },
+      burstStart: burstOpen ? raw!.burstStart : now,
+      burstCount: burstUsed + (cost > 0 ? 1 : 0),
     };
     tx.set(ref, next);
   });
@@ -93,6 +105,32 @@ export const SAFETY = [
   "Formatting: write every equation, formula or math symbol in LaTeX, inline as $...$ and on its own line as $$...$$ (for example $x^2 + 3x = 0$ or $$\\int_0^1 x\\,dx$$). Never use \\( \\) or \\[ \\]. Inside JSON strings, escape backslashes as usual.",
 ].join("\n");
 
+/** Each Gemini model has its own free allowance. When the chosen one is full for now (429), the request
+ *  is tried once more on each other model in this list before the student hears the service is busy.
+ *  GEMINI_FALLBACK_MODELS (comma separated) adds models without touching the code. */
+const fallbacks = (first: string) =>
+  [...new Set([first, MODEL, CHAT_MODEL_LITE, ...(process.env.GEMINI_FALLBACK_MODELS ?? "").split(",").map((m) => m.trim())])].filter(Boolean);
+
+const isBusy = (e: unknown) => (e as { status?: number }).status === 429;
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function withFallback<T>(first: string, run: (model: string) => Promise<T>): Promise<T> {
+  const models = fallbacks(first);
+  for (let i = 0; i < models.length; i++) {
+    try {
+      return await run(models[i]!);
+    } catch (e) {
+      if (!isBusy(e)) throw e;
+      if (i === models.length - 1) {
+        countStat("aiBusy");
+        throw new HttpError(503, "ai busy, try again shortly");
+      }
+      await pause(400);
+    }
+  }
+  throw new HttpError(503, "ai busy, try again shortly");
+}
+
 /** Runs one Gemini request and returns its text, or throws a clear error when it was blocked or empty. */
 export async function generate(opts: {
   system: string;
@@ -107,10 +145,9 @@ export async function generate(opts: {
   const contents = Array.isArray(opts.parts) && opts.parts.length && "role" in opts.parts[0]!
     ? (opts.parts as { role: "user" | "model"; parts: Part[] }[])
     : [{ role: "user" as const, parts: opts.parts as Part[] }];
-  let res;
-  try {
-    res = await gemini().models.generateContent({
-      model: opts.model ?? MODEL,
+  const res = await withFallback(opts.model ?? MODEL, (model) =>
+    gemini().models.generateContent({
+      model,
       contents,
       config: {
         systemInstruction: `${opts.system}\n\n${SAFETY}`,
@@ -118,16 +155,8 @@ export async function generate(opts: {
         ...(opts.json ? { responseMimeType: "application/json", responseJsonSchema: opts.json } : {}),
         ...opts.config,
       },
-    });
-  } catch (e) {
-    const status = (e as { status?: number }).status;
-    // 429 from Google means the free tier's limit for now is used up.
-    if (status === 429) {
-      countStat("aiBusy");
-      throw new HttpError(503, "ai busy, try again shortly");
-    }
-    throw e;
-  }
+    }),
+  );
   if (res.promptFeedback?.blockReason) throw new HttpError(422, "request declined");
   const text = res.text?.trim();
   if (!text) throw new HttpError(502, "empty answer");
@@ -143,20 +172,13 @@ export async function generateStream(opts: {
   maxOutputTokens?: number;
   model?: string;
 }): Promise<ReadableStream<Uint8Array>> {
-  let iterator: AsyncGenerator<{ text?: string }>;
-  try {
-    iterator = await gemini().models.generateContentStream({
-      model: opts.model ?? MODEL,
+  const iterator: AsyncGenerator<{ text?: string }> = await withFallback(opts.model ?? MODEL, (model) =>
+    gemini().models.generateContentStream({
+      model,
       contents: opts.parts,
       config: { systemInstruction: `${opts.system}\n\n${SAFETY}`, maxOutputTokens: opts.maxOutputTokens ?? 16000 },
-    });
-  } catch (e) {
-    if ((e as { status?: number }).status === 429) {
-      countStat("aiBusy");
-      throw new HttpError(503, "ai busy, try again shortly");
-    }
-    throw e;
-  }
+    }),
+  );
   const encoder = new TextEncoder();
   return new ReadableStream<Uint8Array>({
     async pull(controller) {

@@ -1,21 +1,28 @@
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import { FieldValue } from "firebase-admin/firestore";
 import { MediaResolution } from "@google/genai";
 import { adminDb, errorResponse, HttpError, requireStudent } from "@/lib/server/firebase-admin";
-import { generate, spend } from "@/lib/server/ai";
+import { countStat, generate, spend } from "@/lib/server/ai";
 import { fetchPage, youtubeUrl } from "@/lib/server/fetch-page";
 
 /* Adds a web page or a YouTube video to a subject as a source. Its text is kept in Firestore
    (users/{uid}/fileText/{id}) and the subject gets a file entry with the address, so every tool that
    reads files (summary, quiz, flashcards, ask your sources) reads it like an uploaded file. A video is
-   read by Gemini, 30 minutes at a time, into a faithful written account of what is said and shown. */
+   read by Gemini, 30 minutes at a time, into a faithful written account of what is said and shown.
+   Each part of a video is read once for the whole platform (sourceCache/{hash}): the next student who
+   adds the same part gets the saved account at once, for 2 units instead of 20. A student can also paste
+   a page's text by hand when the page cannot be read (it needs a sign-in, or draws its text with scripts). */
 
 export const maxDuration = 120;
 
 const SEGMENT_MIN = 30;
 const Body = z.object({
   subjectId: z.string().min(1).max(100),
-  url: z.string().min(8).max(2000),
+  url: z.string().max(2000).default(""),
+  /** Text the student pasted by hand, with a title, instead of a link to read. */
+  text: z.string().max(200_000).optional(),
+  title: z.string().max(200).optional(),
   /** For a video: the minute to start from. */
   start: z.number().int().min(0).max(600).default(0),
   locale: z.enum(["ar", "en"]).default("ar"),
@@ -29,15 +36,28 @@ export async function POST(req: Request) {
     const db = adminDb();
     if (!(await db.doc(`users/${uid}/subjects/${body.subjectId}`).get()).exists) throw new HttpError(404, "subject not found");
 
-    const video = youtubeUrl(body.url);
+    const pasted = body.text?.trim();
+    const video = pasted ? null : youtubeUrl(body.url);
     let title: string;
     let text: string;
     let url: string;
-    if (video) {
-      await spend(student, "video");
+    if (pasted) {
+      if (pasted.length < 40) throw new HttpError(400, "no readable text");
+      url = /^https?:\/\//i.test(body.url) ? body.url.slice(0, 2000) : "";
+      title = body.title?.trim() || (body.locale === "ar" ? "نص ملصوق" : "Pasted text");
+      text = pasted;
+    } else if (video) {
       url = video;
-      title = (await videoTitle(video)) ?? "YouTube";
+      const key = createHash("sha256").update(`${video}|${body.start}`).digest("hex");
+      const saved = (await db.doc(`sourceCache/${key}`).get()).data() as { text?: string; title?: string } | undefined;
+      title = saved?.title ?? (await videoTitle(video)) ?? "YouTube";
       if (body.start) title += body.locale === "ar" ? ` (من الدقيقة ${body.start})` : ` (from minute ${body.start})`;
+      if (saved?.text) {
+        await spend(student, "videoSaved");
+        countStat("aiCached");
+        text = saved.text;
+      } else {
+      await spend(student, "video");
       text = await generate({
         system: [
           "You turn a lecture or educational video into study material a student can read instead of watching.",
@@ -57,6 +77,10 @@ export async function POST(req: Request) {
         console.error("video read failed:", (e as Error).message);
         throw new HttpError(422, "video unreadable");
       });
+      // Only a real account is shared: a one-line "this cannot be read" answer is not kept.
+      if (text.length > 400 && text.length < 900_000)
+        void db.doc(`sourceCache/${key}`).set({ text, title: saved?.title ?? title.replace(/ \((من الدقيقة|from minute) \d+\)$/, ""), at: FieldValue.serverTimestamp() }).catch(() => {});
+      }
     } else {
       await spend(student, "web");
       const page = await fetchPage(body.url);
@@ -75,6 +99,7 @@ export async function POST(req: Request) {
       path: "",
       url,
       source: video ? "youtube" : "web",
+      ...(video ? { start: body.start } : {}),
       size: bytes,
       contentType: "text/plain",
       category: "explanation",

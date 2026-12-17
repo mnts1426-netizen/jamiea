@@ -73,14 +73,23 @@ function Live({ code, room, players, me }: { code: string; room: Room; players: 
   const left = Math.max(0, Math.ceil((room.qStart + room.limit * 1000 - now) / 1000));
   const allAnswered = players.length > 0 && players.every((p) => p.answeredIndex >= room.index);
 
-  // The host's page moves the room on once time is up or everyone has answered.
+  // The host's page moves the room on once time is up or everyone has answered. If the host's page is
+  // closed, the players' pages do it a few seconds later, and move on from a shown answer after 25 s.
   const revealed = useRef(-1);
+  const hostAway = !isHost && now - room.qStart > room.limit * 1000 + 6000;
   useEffect(() => {
-    if (!isHost || room.state !== "question" || revealed.current === room.index) return;
-    if (left > 0 && !allAnswered) return;
+    if (room.state !== "question" || revealed.current === room.index) return;
+    if (isHost ? left > 0 && !allAnswered : !hostAway) return;
     revealed.current = room.index;
     void roomCall({ action: "reveal", code }).catch(() => (revealed.current = -1));
-  }, [isHost, room.state, room.index, left, allAnswered, code]);
+  }, [isHost, hostAway, room.state, room.index, left, allAnswered, code]);
+  const advanced = useRef(-2);
+  const stuck = !isHost && room.state === "reveal" && now - (room.revealAt ?? now) > 27_000;
+  useEffect(() => {
+    if (!stuck || advanced.current === room.index) return;
+    advanced.current = room.index;
+    void roomCall({ action: "next", code, from: room.index }).catch(() => (advanced.current = -2));
+  }, [stuck, room.index, code]);
 
   const act = async (action: "next" | "reveal") => {
     setBusy(true);

@@ -39,3 +39,51 @@ export function parseCards(text: string, max = 300): ImportedCard[] {
   }
   return out;
 }
+
+/** A note's field as plain text: no HTML, sounds, images or cloze marks. */
+const ankiField = (s: string) =>
+  clean(
+    s
+      .replace(/\[sound:[^\]]*\]/g, "")
+      .replace(/<img[^>]*>/gi, "")
+      .replace(/\{\{c\d+::([\s\S]*?)(::[\s\S]*?)?\}\}/g, "$1")
+      .replace(/<\/(div|p|li)>/gi, " "),
+  ).replace(/\s+/g, " ");
+
+/** Cards from an Anki package (.apkg / .colpkg), read in the browser: the package is a zip holding the
+    collection as an SQLite database (zstd-compressed in recent Anki). The first field of each note is
+    the front and the second the back. The SQLite reader and its WebAssembly file load only when needed. */
+export async function parseApkg(file: Blob, max = 300): Promise<ImportedCard[]> {
+  const { default: JSZip } = await import("jszip");
+  const zip = await JSZip.loadAsync(file);
+  let bytes: Uint8Array | null = null;
+  const modern = zip.file("collection.anki21b");
+  if (modern) {
+    const { decompress } = await import("fzstd");
+    bytes = decompress(await modern.async("uint8array"));
+  } else {
+    // Older exports: collection.anki21, or collection.anki2 for the oldest format.
+    const legacy = zip.file("collection.anki21") ?? zip.file("collection.anki2");
+    if (legacy) bytes = await legacy.async("uint8array");
+  }
+  if (!bytes) return [];
+  const { default: initSqlJs } = await import("sql.js");
+  const SQL = await initSqlJs({ locateFile: () => "/sqljs/sql-wasm.wasm" });
+  const db = new SQL.Database(bytes);
+  try {
+    const res = db.exec(`SELECT flds FROM notes ORDER BY id LIMIT ${Math.max(1, Math.min(max, 1000)) * 2}`);
+    const out: ImportedCard[] = [];
+    for (const [flds] of res[0]?.values ?? []) {
+      const fields = String(flds ?? "").split("\x1f");
+      // A cloze note ("{{c1::answer}}") becomes the sentence with a gap on the front and in full on the back.
+      const cloze = /\{\{c\d+::/.test(fields[0] ?? "");
+      const front = (cloze ? ankiField((fields[0] ?? "").replace(/\{\{c\d+::[\s\S]*?\}\}/g, "[...]")) : ankiField(fields[0] ?? "")).slice(0, 600);
+      const back = (cloze ? ankiField(fields[0] ?? "") : ankiField(fields.slice(1).find((f) => ankiField(f)) ?? "")).slice(0, 1200);
+      if (front && back) out.push({ front, back });
+      if (out.length >= max) break;
+    }
+    return out;
+  } finally {
+    db.close();
+  }
+}

@@ -10,6 +10,9 @@ import { adminDb, errorResponse, HttpError, requireStudent } from "@/lib/server/
 
 const LIMIT_S = 20; // seconds to answer each question
 const GRACE_MS = 1500; // network delay we forgive
+// If the host's page is closed or offline, any player may move the room on after these waits.
+const HOST_AWAY_REVEAL_MS = 4000; // after the question's time is up
+const HOST_AWAY_NEXT_MS = 25_000; // after the answer was shown
 const MAX_PLAYERS = 50;
 const LIFETIME_MS = 3 * 60 * 60 * 1000;
 
@@ -17,7 +20,7 @@ const Code = z.string().regex(/^\d{6}$/);
 const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("create"), quizId: z.string().min(1).max(100) }),
   z.object({ action: z.literal("join"), code: Code }),
-  z.object({ action: z.literal("next"), code: Code }),
+  z.object({ action: z.literal("next"), code: Code, from: z.number().int().min(-1).max(59).optional() }),
   z.object({ action: z.literal("reveal"), code: Code }),
   z.object({ action: z.literal("answer"), code: Code, index: z.number().int().min(0).max(59), choice: z.number().int().min(0).max(9) }),
 ]);
@@ -83,15 +86,26 @@ export async function POST(req: Request) {
     }
 
     if (body.action === "next") {
-      if (!isHost) throw new HttpError(403, "host only");
-      const index = (room.index ?? -1) + 1;
-      if (index >= room.total) await roomRef.update({ state: "done", reveal: null });
-      else await roomRef.update({ state: "question", index, qStart: now, reveal: null });
+      if (!isHost) {
+        // A player can only move on from a shown answer the host has left for a while, and only from
+        // the question they saw, so many players asking at once still move the room one step.
+        const ok = room.state === "reveal" && now - (room.revealAt ?? now) > HOST_AWAY_NEXT_MS && body.from === room.index;
+        if (!ok) throw new HttpError(403, "host only");
+      }
+      await db.runTransaction(async (tx) => {
+        const cur = (await tx.get(roomRef)).data();
+        if (!cur) return;
+        if (!isHost && (cur.state !== "reveal" || cur.index !== body.from)) return;
+        const index = (cur.index ?? -1) + 1;
+        if (index >= cur.total) tx.update(roomRef, { state: "done", reveal: null });
+        else tx.update(roomRef, { state: "question", index, qStart: now, reveal: null });
+      });
       return Response.json({ now });
     }
 
     if (body.action === "reveal") {
-      if (!isHost) throw new HttpError(403, "host only");
+      const hostAway = now - (room.qStart ?? now) > room.limit * 1000 + GRACE_MS + HOST_AWAY_REVEAL_MS;
+      if (!isHost && !hostAway) throw new HttpError(403, "host only");
       if (room.state !== "question") return Response.json({ now });
       const keys = (await db.doc(`roomKeys/${body.code}`).get()).data();
       const index = room.index as number;
@@ -101,7 +115,7 @@ export async function POST(req: Request) {
         const c = p.data().choices?.[index];
         if (Number.isInteger(c) && c < counts.length) counts[c]++;
       }
-      await roomRef.update({ state: "reveal", reveal: { index, answer: keys?.answers?.[index] ?? -1, explanation: keys?.explanations?.[index] ?? "", counts } });
+      await roomRef.update({ state: "reveal", reveal: { index, answer: keys?.answers?.[index] ?? -1, explanation: keys?.explanations?.[index] ?? "", counts }, revealAt: now });
       return Response.json({ now });
     }
 

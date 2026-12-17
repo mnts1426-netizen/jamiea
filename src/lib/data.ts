@@ -48,6 +48,8 @@ export type FileItem = {
   /** A web page or YouTube video added as a source (its text is kept on the server). */
   url?: string;
   source?: "web" | "youtube";
+  /** For a video: the minute this part starts from (each part is 30 minutes). */
+  start?: number;
 };
 export type Priority = "low" | "medium" | "high";
 export type Repeat = "none" | "daily" | "weekly";
