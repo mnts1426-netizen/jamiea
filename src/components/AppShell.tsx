@@ -82,7 +82,15 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-dvh overflow-x-clip">
+      {/* For keyboard users: the first Tab stop jumps past the menu straight to the page. */}
+      <a
+        href="#main"
+        className="btn btn-primary sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-[60]"
+      >
+        {locale === "ar" ? "انتقل إلى المحتوى" : "Skip to content"}
+      </a>
       <aside
+        aria-label={locale === "ar" ? "القائمة" : "Menu"}
         className={`sticky top-0 hidden h-dvh shrink-0 flex-col gap-5 border-e border-line bg-card px-3 py-6 md:flex ${
           collapsed ? "w-[76px] items-center" : "w-[264px]"
         }`}
@@ -204,13 +212,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button className="btn btn-ghost !px-3" onClick={toggle} aria-label={t.toggleTheme}>
               <Icon name={theme === "dark" ? "sun" : "moon"} size={18} />
             </button>
-            <button className="btn btn-primary" onClick={() => setAssistantOpen(true)}>
+            <button className="btn btn-primary" onClick={() => setAssistantOpen(true)} aria-label={t.assistant}>
               <Icon name="sparkle" size={18} />
               <span className="hidden sm:inline">{t.assistant}</span>
             </button>
           </div>
         </header>
-        <main className="phone-main flex-1 px-4 pt-6 md:px-8">
+        <main id="main" tabIndex={-1} className="phone-main flex-1 px-4 pt-6 outline-none md:px-8">
           <OfflineNote />
           <Notices />
           {children}

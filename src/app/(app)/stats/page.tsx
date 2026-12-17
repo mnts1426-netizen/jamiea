@@ -110,7 +110,7 @@ export default function StatsPage() {
                         <span>{s.name}</span>
                         <span className="text-mute">{Math.round(min)} {x.stats.min}</span>
                       </div>
-                      <Bar value={min} max={weekMin} />
+                      <Bar value={min} max={weekMin} label={s.name} />
                     </div>
                   ))}
                 {untagged > 0 && (
@@ -147,7 +147,7 @@ export default function StatsPage() {
                     aria-label={label}
                   />
                 </div>
-                <Bar value={value} max={goals[k]} tone={value >= goals[k] ? "ok" : "acc"} />
+                <Bar value={value} max={goals[k]} tone={value >= goals[k] ? "ok" : "acc"} label={label} />
               </div>
             ))}
             {todayMin >= goals.minutes && todayCards >= goals.cards && <p className="rounded-xl bg-ok-soft p-3 text-sm text-ok">{x.goals.done}</p>}
@@ -158,7 +158,7 @@ export default function StatsPage() {
       <Section title={x.badges.title} icon="award" action={<span className="t-sm text-mute">{badges.filter((b) => b.got).length} / {badges.length}</span>}>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {badges.map((b) => (
-            <div key={b.title} className={`card flex flex-col items-center gap-2 p-4 text-center ${b.got ? "" : "opacity-45 grayscale"}`}>
+            <div key={b.title} className={`card flex flex-col items-center gap-2 p-4 text-center ${b.got ? "" : "border-dashed"}`}>
               <span className={`flex size-12 items-center justify-center rounded-full ${b.got ? "bg-warm-soft text-warm" : "bg-bg text-mute"}`}>
                 <Icon name={b.icon} size={22} />
               </span>

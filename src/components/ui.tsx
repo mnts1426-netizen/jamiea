@@ -79,12 +79,12 @@ export function Section({ title, icon, children, action }: { title: string; icon
   );
 }
 
-/** A horizontal bar for progress and simple charts. */
-export function Bar({ value, max, tone = "acc" }: { value: number; max: number; tone?: "acc" | "ok" | "warm" | "bad" }) {
+/** A horizontal bar for progress and simple charts. `label` is what screen readers announce for it. */
+export function Bar({ value, max, tone = "acc", label }: { value: number; max: number; tone?: "acc" | "ok" | "warm" | "bad"; label: string }) {
   const pct = max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0;
   const bg = { acc: "bg-acc", ok: "bg-ok", warm: "bg-warm", bad: "bg-bad" }[tone];
   return (
-    <div className="h-2.5 w-full overflow-hidden rounded-full bg-bg" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+    <div className="h-2.5 w-full overflow-hidden rounded-full bg-bg" role="progressbar" aria-label={label} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
       <div className={`h-full rounded-full ${bg} transition-[width]`} style={{ width: `${pct}%` }} />
     </div>
   );

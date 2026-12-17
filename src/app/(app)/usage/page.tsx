@@ -83,7 +83,7 @@ export default function UsagePage() {
 /** Moves units from next week's allowance into this week. */
 function Borrow({ room }: { room: number }) {
   const B = useP().borrow;
-  const { fmt, locale } = useI18n();
+  const { fmt } = useI18n();
   const [n, setN] = useState(Math.min(50, room));
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
