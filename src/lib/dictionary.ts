@@ -58,7 +58,7 @@ export const ar = {
   reset: "إعادة",
   sessionOf: "الجلسة {n} من 4",
   ambientTitle: "أصوات للمذاكرة",
-  ambient: { rain: "مطر", storm: "عاصفة", waves: "أمواج", wind: "رياح", cafe: "مقهى", brown: "هدوء عميق", white: "تشويش أبيض" },
+  ambient: { rain: "مطر", storm: "عاصفة رعدية", waves: "أمواج البحر", stream: "جدول ماء", forest: "غابة وعصافير", night: "ليل وصراصير", fire: "نار مدفأة", wind: "رياح", cafe: "مقهى", library: "مكتبة هادئة", brown: "هدوء عميق", white: "تشويش أبيض" },
   volume: "الصوت",
   fx: {
     navFocus: "وضع التركيز",
@@ -310,7 +310,7 @@ export const ar = {
       { icon: "check", title: "اختبارات من ملفاتك", body: "أسئلة اختيار من متعدد وصح وخطأ من نفس مادتك." },
       { icon: "edit", title: "اشرحها بأسلوبك", body: "اشرح الموضوع بكلامك والمساعد يقول لك وش ناقص." },
       { icon: "clock", title: "وضع التركيز", body: "شاشة كاملة، عدّاد للتشتت، ودرجة لتركيزك." },
-      { icon: "bell", title: "أصوات المذاكرة", body: "مطر وأمواج ومقهى تساعدك تركز وتنسى الجوال." },
+      { icon: "bell", title: "أصوات المذاكرة", body: "مطر ورعد وأمواج وغابة ونار مدفأة ومكتبة هادئة، تساعدك تركز وتنسى الجوال." },
       { icon: "flame", title: "نقاط وسلاسل", body: "كل دقيقة مذاكرة لها نقاط، وسلسلة أيام تحمّسك." },
       { icon: "calendar", title: "جدول ومهام", body: "محاضراتك وواجباتك واختباراتك قدامك دايم." },
       { icon: "palette", title: "مظهري", body: "غيّر الألوان والخط والشكل، وحط شعار جامعتك." },
@@ -318,7 +318,7 @@ export const ar = {
     stepsTitle: "تبدأ بثلاث خطوات",
     steps: [
       { title: "سوّ حسابك", body: "اسمك واسم مستخدم وكلمة مرور. بس." },
-      { title: "أضف موادك وملفاتك", body: "ارفع ملخصات أو محاضرات PDF أو صور." },
+      { title: "أضف موادك وملفاتك", body: "ارفع محاضراتك PDF أو Word أو PowerPoint أو صور." },
       { title: "ذاكر بذكاء", body: "لخّص واختبر نفسك وركّز، وشوف تقدّمك كل يوم." },
     ],
     trustTitle: "مجانية وخصوصيتك محفوظة",
@@ -331,7 +331,7 @@ export const ar = {
     faq: [
       { q: "هل المنصة مجانية؟", a: "إيه، مجانية بالكامل في فترة التجربة. فيه حد يومي لطلبات الذكاء الاصطناعي عشان تبقى متاحة للكل." },
       { q: "هل تتبع جامعة معيّنة؟", a: "لا. المنصة لكل الطلاب، وتقدر تضيف اسم جامعتك وشعارها في حسابك ويطلع لك أنت بس." },
-      { q: "وش أنواع الملفات اللي أقدر أرفعها؟", a: "ملفات PDF والصور (PNG و JPG). المساعد يقرأها ويلخّصها ويسوي منها اختبارات." },
+      { q: "وش أنواع الملفات اللي أقدر أرفعها؟", a: "ملفات PDF وWord وPowerPoint والصور (ومنها صور الآيفون) والملفات النصية، لين 20 ميجا للملف. المساعد يقرأها ويلخّصها ويسوي منها اختبارات." },
       { q: "هل المساعد يغلط؟", a: "أحيانًا. الذكاء الاصطناعي يساعدك تفهم وتراجع، بس ارجع دايم لمحاضراتك ومراجعك الأصلية." },
     ],
     ctaTitle: "جاهز تبدأ؟",
@@ -578,7 +578,7 @@ export const en: Dict = {
   reset: "Reset",
   sessionOf: "Session {n} of 4",
   ambientTitle: "Study sounds",
-  ambient: { rain: "Rain", storm: "Storm", waves: "Waves", wind: "Wind", cafe: "Café", brown: "Deep calm", white: "White noise" },
+  ambient: { rain: "Rain", storm: "Thunderstorm", waves: "Ocean waves", stream: "Stream", forest: "Forest birds", night: "Night crickets", fire: "Fireplace", wind: "Wind", cafe: "Café", library: "Quiet library", brown: "Deep calm", white: "White noise" },
   volume: "Volume",
   fx: {
     navFocus: "Focus mode",
@@ -823,7 +823,7 @@ export const en: Dict = {
       { icon: "check", title: "Quizzes from your files", body: "Multiple-choice and true/false questions from your own material." },
       { icon: "edit", title: "Explain it your way", body: "Explain a topic in your words and see what's missing." },
       { icon: "clock", title: "Focus mode", body: "Full screen, a distraction counter and a focus score." },
-      { icon: "bell", title: "Study sounds", body: "Rain, waves and café sounds to help you focus." },
+      { icon: "bell", title: "Study sounds", body: "Rain, thunder, waves, forest, fireplace and a quiet library to help you focus." },
       { icon: "flame", title: "Points and streaks", body: "Every minute earns points, and a daily streak keeps you going." },
       { icon: "calendar", title: "Timetable and tasks", body: "Lectures, assignments and exams always in view." },
       { icon: "palette", title: "My look", body: "Change colours, font and style, and add your university's logo." },
@@ -831,7 +831,7 @@ export const en: Dict = {
     stepsTitle: "Start in three steps",
     steps: [
       { title: "Create your account", body: "Your name, a username and a password. That's it." },
-      { title: "Add your subjects and files", body: "Upload summaries, lecture PDFs or photos." },
+      { title: "Add your subjects and files", body: "Upload lectures as PDF, Word, PowerPoint or photos." },
       { title: "Study smarter", body: "Summarise, test yourself, focus, and watch your progress." },
     ],
     trustTitle: "Free, and your privacy is protected",
@@ -844,7 +844,7 @@ export const en: Dict = {
     faq: [
       { q: "Is it free?", a: "Yes, completely free during testing. There's a daily limit on AI requests so it stays available for everyone." },
       { q: "Is it for one university?", a: "No. It's for every student, and you can add your own university's name and logo, visible only to you." },
-      { q: "What files can I upload?", a: "PDFs and images (PNG and JPG). The assistant reads them, summarises them and makes quizzes from them." },
+      { q: "What files can I upload?", a: "PDF, Word, PowerPoint, images (iPhone photos included) and text files, up to 20 MB each. The assistant reads them, summarises them and makes quizzes from them." },
       { q: "Can the assistant be wrong?", a: "Sometimes. AI helps you understand and review, but always check your lectures and original sources." },
     ],
     ctaTitle: "Ready to start?",

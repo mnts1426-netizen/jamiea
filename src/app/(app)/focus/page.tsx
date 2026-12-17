@@ -8,6 +8,8 @@ import { StudyBuddy } from "@/components/StudyBuddy";
 import { addItem, todayKey, useCol, type Subject } from "@/lib/data";
 import { sessionPoints } from "@/lib/points";
 import { playAmbient } from "@/lib/ambient";
+import { askNotifications, isIOS, keepAwake, notify } from "@/lib/device";
+import { useM } from "@/lib/dictionary-mobile";
 
 const LENGTHS = [25, 45, 60, 90];
 const BREAKS = [5, 10, 15];
@@ -18,7 +20,12 @@ const scoreOf = (distractions: number, awaySeconds: number) =>
   Math.max(0, Math.min(100, 100 - distractions * 8 - Math.floor(awaySeconds / 15)));
 
 export default function FocusPage() {
-  const { t, fmt } = useI18n();
+  const { t, fmt, locale } = useI18n();
+  const pct = (n: number) => (locale === "ar" ? `${n}٪` : `${n}%`);
+  const mt = useM().focus;
+  const [ios, setIos] = useState(false);
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => setIos(isIOS()), []);
   const subjects = useCol<Subject>("subjects").items;
   const [subjectId, setSubjectId] = useState("");
   const [length, setLength] = useState(25);
@@ -71,9 +78,7 @@ export default function FocusPage() {
 
   useEffect(() => {
     if (!running || now < endsAt) return;
-    if ("Notification" in window && Notification.permission === "granted") {
-      new Notification(phase === "focus" ? t.fx.breakNow : t.fx.doneTitle);
-    }
+    void notify(phase === "focus" ? t.fx.breakNow : t.fx.doneTitle, undefined, "/focus");
     /* eslint-disable react-hooks/set-state-in-effect */
     if (phase === "focus") void finishFocus(length);
     else {
@@ -82,6 +87,9 @@ export default function FocusPage() {
     }
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [now, endsAt, running, phase, length, finishFocus, t]);
+
+  // Keep the phone's screen on while a session runs.
+  useEffect(() => (running ? keepAwake() : undefined), [running]);
 
   // Count each time the student leaves the page during focus, and how long they stay away.
   useEffect(() => {
@@ -111,7 +119,7 @@ export default function FocusPage() {
   }, [phase]);
 
   const start = () => {
-    if ("Notification" in window && Notification.permission === "default") void Notification.requestPermission();
+    void askNotifications();
     void document.documentElement.requestFullscreen?.().catch(() => {});
     away.current = null;
     setDistractions(0);
@@ -175,7 +183,7 @@ export default function FocusPage() {
               <Icon name="clock" size={20} />
               {t.fx.startFocus}
             </button>
-            <p className="t-xs t-muted">{t.fx.fullscreenNote}</p>
+            <p className="t-xs t-muted">{ios ? mt.iosTip : t.fx.fullscreenNote} {mt.awake}</p>
           </div>
           <div className="hidden items-center justify-center md:flex">
             <StudyBuddy mode="idle" size={240} />
@@ -186,13 +194,13 @@ export default function FocusPage() {
   }
 
   return (
-    <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-6 overflow-y-auto bg-bg p-6 text-text">
+    <div className="focus-screen fixed inset-0 z-[60] flex flex-col items-center justify-center gap-6 overflow-y-auto bg-bg text-text">
       {phase === "done" && result ? (
         <div className="card flex w-full max-w-md flex-col items-center gap-4 p-8 text-center">
           <div className="state-icon bg-success-bg text-success"><Icon name="success" size={30} /></div>
           <h2 className="t-h2">{t.fx.doneTitle}</h2>
           <div className="grid w-full grid-cols-3 gap-3">
-            <Stat label={t.fx.score} value={`${result.score}٪`} />
+            <Stat label={t.fx.score} value={pct(result.score)} />
             <Stat label={t.fx.leftPage} value={String(distractions)} />
             <Stat label={t.fx.points} value={fmt(t.fx.pointsEarned, { n: result.points })} />
           </div>
@@ -226,7 +234,7 @@ export default function FocusPage() {
           {phase === "focus" && (
             <div className="flex gap-6 t-sm">
               <span><span className="t-muted">{t.fx.leftPage}: </span><strong>{distractions}</strong></span>
-              <span><span className="t-muted">{t.fx.score}: </span><strong>{scoreOf(distractions, awaySeconds)}٪</strong></span>
+              <span><span className="t-muted">{t.fx.score}: </span><strong>{pct(scoreOf(distractions, awaySeconds))}</strong></span>
             </div>
           )}
           <div className="w-full max-w-md"><AmbientPicker compact /></div>

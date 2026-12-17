@@ -1,9 +1,10 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
 import { BRAND } from "@/lib/brand";
 import { APPEARANCE_SCRIPT } from "@/lib/appearance-script";
 import { AppearanceProvider } from "@/components/Appearance";
+import { InAppBrowserNotice, OldBrowserNotice } from "@/components/DeviceHints";
 
 const DESCRIPTION = "لخّص ملفاتك، اختبر نفسك، وركّز. منصة دراسية مجانية لكل الطلاب.";
 
@@ -14,6 +15,21 @@ export const metadata: Metadata = {
   applicationName: BRAND.name,
   openGraph: { type: "website", locale: "ar_SA", siteName: BRAND.name, title: `${BRAND.name}: ذاكر بذكاء، مو بتعب`, description: DESCRIPTION },
   twitter: { card: "summary_large_image", title: BRAND.name, description: DESCRIPTION },
+  appleWebApp: { capable: true, title: BRAND.name, statusBarStyle: "default" },
+  formatDetection: { telephone: false },
+  icons: { apple: "/icon-192.png" },
+};
+
+/* Fills the whole phone screen, notch included (the layout pads itself with the safe areas),
+   and colours the phone's status bar to match the page. */
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f2f1ee" },
+    { media: "(prefers-color-scheme: dark)", color: "#141518" },
+  ],
 };
 
 const THEME_SCRIPT = `try{var t=localStorage.getItem("theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){}`;
@@ -35,7 +51,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-screen antialiased">
         <Providers>
-          <AppearanceProvider>{children}</AppearanceProvider>
+          <AppearanceProvider>
+            <InAppBrowserNotice />
+            <OldBrowserNotice />
+            {children}
+          </AppearanceProvider>
         </Providers>
       </body>
     </html>

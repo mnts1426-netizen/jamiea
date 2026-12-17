@@ -9,6 +9,8 @@ import { addItem, removeItem, useCol, type FileItem, type Lecture, type Subject,
 import { addDays, dayKey, daysBetween, download, termSettings, toIcs } from "@/lib/study";
 import { useX } from "@/lib/dictionary-extra";
 import { usePref } from "@/lib/prefs";
+import { askNotifications, isIOS, isStandalone } from "@/lib/device";
+import { useM } from "@/lib/dictionary-mobile";
 
 export default function CalendarPage() {
   const { t, locale } = useI18n();
@@ -216,11 +218,13 @@ function StudyPlan({ tasks, files, subjects }: { tasks: Task[]; files: FileItem[
 
 function Sync({ tasks, lectures, subjects }: { tasks: Task[]; lectures: Lecture[]; subjects: Subject[] }) {
   const x = useX();
-  const [perm, setPerm] = useState("default");
+  const iosNotif = useM().install.iosNotif;
+  const [perm, setPerm] = useState<string>("default");
   const [off, setOff] = usePref("remindersOff", false);
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect */
-    setPerm("Notification" in window ? Notification.permission : "unsupported");
+    // On iPhone, notifications exist only once the platform is added to the home screen.
+    setPerm(isIOS() && !isStandalone() ? "ios" : "Notification" in window ? Notification.permission : "unsupported");
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
@@ -249,10 +253,10 @@ function Sync({ tasks, lectures, subjects }: { tasks: Task[]; lectures: Lecture[
           <p className="t-sm text-mute">{x.sync.notifSub}</p>
           {perm === "granted" ? (
             <p className="rounded-xl bg-ok-soft p-3 text-sm text-ok">{x.sync.on}</p>
-          ) : perm === "unsupported" ? (
-            <p className="t-sm text-mute">{x.sync.unsupported}</p>
+          ) : perm === "unsupported" || perm === "ios" ? (
+            <p className="t-sm text-mute">{perm === "ios" ? iosNotif : x.sync.unsupported}</p>
           ) : (
-            <button className="btn btn-primary self-start" onClick={async () => setPerm(await Notification.requestPermission())}>
+            <button className="btn btn-primary self-start" onClick={async () => setPerm(await askNotifications())}>
               <Icon name="bell" size={18} /> {x.sync.enable}
             </button>
           )}

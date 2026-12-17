@@ -7,6 +7,7 @@ import { dayKey, termSettings, termWeek, type Card } from "@/lib/study";
 import { useX } from "@/lib/dictionary-extra";
 import { Icon } from "@/components/Icon";
 import { getPref } from "@/lib/prefs";
+import { notify as deviceNotify } from "@/lib/device";
 
 /* Reminders while the site is open: a lecture about to start, what is due today, and cards to review.
    They show as a phone/computer notification when the student allowed it, and always as a note on the page.
@@ -38,7 +39,7 @@ export function Reminders() {
       seen.add(key);
       localStorage.setItem("reminded", JSON.stringify([...seen].slice(-200)));
       setToast({ text, href });
-      if ("Notification" in window && Notification.permission === "granted") new Notification(x.appTitle, { body: text, icon: "/icon-192.png" });
+      void deviceNotify(x.appTitle, text, href);
     };
     const check = () => {
       const now = new Date();

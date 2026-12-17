@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase, SUPABASE_BUCKET } from "@/lib/supabase";
 import { useI18n } from "@/components/Providers";
 import { Icon } from "@/components/Icon";
@@ -35,6 +35,8 @@ import {
 } from "@/lib/data";
 
 const MAX = MAX_UPLOAD;
+/** The course library is hidden for now; flip to bring back "share to library". */
+const LIBRARY_ON = false;
 type Tab = "files" | "notes" | "cards" | "quizzes";
 type Tool = "mock" | "guide" | "mindmap" | "flashcards" | "translate" | "cheatsheet";
 type Result =
@@ -59,6 +61,12 @@ export default function SubjectPage() {
   const notes = useCol<Note>("notes").items.filter((n) => n.subjectId === id);
   const cards = useCol<Card>("cards").items.filter((c) => c.subjectId === id);
   const [tab, setTab] = useState<Tab>("files");
+  // "ملفاتي" and the other lists link here with ?tab= to open the right tab.
+  useEffect(() => {
+    const want = new URLSearchParams(window.location.search).get("tab");
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (want === "notes" || want === "cards" || want === "quizzes") setTab(want);
+  }, []);
   const [cat, setCat] = useState<"all" | Category>("all");
   const [result, setResult] = useState<Result | null>(null);
   const [menu, setMenu] = useState("");
@@ -320,9 +328,12 @@ export default function SubjectPage() {
                         <Icon name={tool === "flashcards" ? "cards" : tool === "mindmap" ? "map" : tool === "translate" ? "globe" : tool === "cheatsheet" ? "file" : "note"} size={16} /> {x.tools[tool]}
                       </button>
                     ))}
-                    <button className="flex items-center gap-2 rounded-xl px-3 py-2 text-start text-sm hover:bg-bg" onClick={() => { setMenu(""); setCourse(subject?.code ?? ""); setResult({ kind: "share", file: f }); }}>
-                      <Icon name="share" size={16} /> {shared === f.id ? x.library.shared : x.library.share}
-                    </button>
+                    {/* Sharing to the course library is hidden while the library is (owner's request). */}
+                    {LIBRARY_ON && (
+                      <button className="flex items-center gap-2 rounded-xl px-3 py-2 text-start text-sm hover:bg-bg" onClick={() => { setMenu(""); setCourse(subject?.code ?? ""); setResult({ kind: "share", file: f }); }}>
+                        <Icon name="share" size={16} /> {shared === f.id ? x.library.shared : x.library.share}
+                      </button>
+                    )}
                   </div>
                 )}
               </div>

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { useAuth, useI18n } from "@/components/Providers";
 import { Icon, type IconName } from "@/components/Icon";
+import { useM } from "@/lib/dictionary-mobile";
 import { callApi } from "@/lib/data";
 import {
   HIGHLIGHT_COLORS, PAGE_H, PAGE_W, PEN_COLORS, SIZES,
@@ -95,6 +96,7 @@ function hits(s: Stroke, x: number, y: number, r: number) {
 export default function NotebookPage() {
   const { id } = useParams<{ id: string }>();
   const { t, fmt } = useI18n();
+  const Z = useM().zoom;
   const N = t.nb;
   const { user } = useAuth();
 
@@ -111,7 +113,10 @@ export default function NotebookPage() {
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [pdfState, setPdfState] = useState<"" | "loading" | "error">("");
   const [pageH, setPageH] = useState(PAGE_H);
-  const [width, setWidth] = useState(0);
+  const [fit, setFit] = useState(0);
+  // Zoom in to write small or read a dense PDF; the page scrolls sideways when it is wider than the screen.
+  const [zoom, setZoom] = useState(1);
+  const width = Math.round(fit * zoom);
 
   const wrapRef = useRef<HTMLDivElement>(null);
   const bgRef = useRef<HTMLCanvasElement>(null);
@@ -170,12 +175,13 @@ export default function NotebookPage() {
   useEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => setWidth(Math.min(900, Math.floor(e.contentRect.width))));
+    const ro = new ResizeObserver(([e]) => setFit(Math.min(900, Math.floor(e.contentRect.width))));
     ro.observe(el);
     return () => ro.disconnect();
   }, [nb]);
 
-  const dpr = typeof window === "undefined" ? 1 : Math.min(2, window.devicePixelRatio || 1);
+  // Sharp on high-density screens, but capped so a zoomed page stays within what phones can draw (about 4000px).
+  const dpr = typeof window === "undefined" ? 1 : Math.max(1, Math.min(2, window.devicePixelRatio || 1, 4000 / Math.max(1, width)));
   const k = (width * dpr) / PAGE_W;
 
   // Background: paper, or the PDF page.
@@ -345,7 +351,7 @@ export default function NotebookPage() {
     await updateNotebook(nb.id, { pages: total + 1 }).catch(() => setSave("error"));
   };
   const removePage = async () => {
-    if (!nb || nb.kind === "pdf" || total <= 1 || !confirm(N.deletePage + "؟")) return;
+    if (!nb || nb.kind === "pdf" || total <= 1 || !confirm(N.deletePage + (document.documentElement.lang === "ar" ? "؟" : "?"))) return;
     await deletePage(nb.id, page, total);
     setTotal(total - 1);
     setPage(Math.max(0, page - 1));
@@ -433,7 +439,13 @@ export default function NotebookPage() {
       </label>
 
       {/* The page */}
-      <div ref={wrapRef} className="flex w-full flex-col items-center">
+      <div className="flex items-center justify-center gap-1 self-center" role="group" aria-label={`${Math.round(zoom * 100)}%`}>
+        <button className="btn btn-ghost btn-icon" onClick={() => setZoom((z) => Math.max(1, +(z - 0.5).toFixed(1)))} disabled={zoom <= 1} aria-label={Z.out} title={Z.out}>−</button>
+        <button className="btn btn-ghost btn-sm tabular-nums" onClick={() => setZoom(1)} dir="ltr" title={Z.fit}>{Math.round(zoom * 100)}%</button>
+        <button className="btn btn-ghost btn-icon" onClick={() => setZoom((z) => Math.min(3, z + 0.5))} disabled={zoom >= 3} aria-label={Z.in} title={Z.in}>+</button>
+      </div>
+      <div ref={wrapRef} className="w-full" />
+      <div className={`flex w-full flex-col ${zoom > 1 ? "items-start overflow-x-auto" : "items-center"}`}>
         {pdfState === "error" ? (
           <div className="alert alert-error" role="alert"><Icon name="error" size={18} />{N.pdfError}</div>
         ) : (

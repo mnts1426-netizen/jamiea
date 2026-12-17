@@ -84,7 +84,7 @@ export default function Dashboard() {
         <div className="min-w-0">
           <h1 className="t-h1">
             {now.getHours() < 12 ? t.greetingMorning : t.greetingEvening}
-            {name ? `، ${name}` : ""}
+            {name ? `${locale === "ar" ? "،" : ","} ${name}` : ""}
           </h1>
           <p className="t-sm t-muted mt-1">
             {gregorianLong(now, locale)} <span aria-hidden>·</span> {hijriLong(now, locale)}
