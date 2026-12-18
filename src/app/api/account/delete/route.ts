@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { adminAuth, adminDb, errorResponse, HttpError, requireUser } from "@/lib/server/firebase-admin";
+import { adminAuth, adminDb, errorResponse, HttpError, isOwnPath, requireUser } from "@/lib/server/firebase-admin";
 
 /* "Delete my account": the student's files in storage, all their data in Firestore, then the sign-in itself. */
 
@@ -14,7 +14,7 @@ export async function POST(req: Request) {
 
     // Uploaded files: every path recorded under the student's own folder.
     const files = await userRef.collection("files").get();
-    const paths = files.docs.map((d) => String(d.data().path ?? "")).filter((p) => p.startsWith(`users/${uid}/`));
+    const paths = files.docs.map((d) => String(d.data().path ?? "")).filter((p) => isOwnPath(uid, p));
     if (paths.length) {
       const { bucket } = await import("@/lib/server/storage");
       for (let i = 0; i < paths.length; i += 100) await bucket().remove(paths.slice(i, i + 100));

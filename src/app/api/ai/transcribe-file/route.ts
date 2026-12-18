@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { adminDb, errorResponse, HttpError, requireStudent } from "@/lib/server/firebase-admin";
+import { adminDb, errorResponse, HttpError, isOwnPath, requireStudent } from "@/lib/server/firebase-admin";
 import { gemini, generate, languageName, spend } from "@/lib/server/ai";
 import { downloadFile } from "@/lib/server/storage";
 import { isAudio } from "@/lib/fileTypes";
@@ -25,7 +25,7 @@ async function geminiFile(uid: string, fileId: string, meta: Record<string, unkn
   if (saved?.uri && Number(saved.until) > Date.now()) return { uri: saved.uri, mimeType };
 
   const path = String(meta.path ?? "");
-  if (!path.startsWith(`users/${uid}/`)) throw new HttpError(403, "forbidden");
+  if (!isOwnPath(uid, path)) throw new HttpError(403, "forbidden");
   const bytes = await downloadFile(path);
   let file = await gemini().files.upload({ file: new Blob([new Uint8Array(bytes)], { type: mimeType }), config: { mimeType } });
   for (let i = 0; i < 30 && file.state === "PROCESSING" && file.name; i++) {

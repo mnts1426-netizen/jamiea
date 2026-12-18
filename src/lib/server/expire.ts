@@ -1,6 +1,6 @@
 import "server-only";
 import { FieldValue } from "firebase-admin/firestore";
-import { adminDb } from "./firebase-admin";
+import { adminDb, isOwnPath } from "./firebase-admin";
 import { bucket, downloadFile } from "./storage";
 import { officeText } from "./office";
 import { isAudio } from "@/lib/fileTypes";
@@ -29,7 +29,7 @@ export async function expireCloudCopies(limit = 80): Promise<{ moved: number; ke
   for (const q of due.docs) {
     try {
       const { uid, path, first } = q.data() as { uid: string; path: string; first?: number };
-      if (!uid || !path?.startsWith(`users/${uid}/`)) {
+      if (!uid || !isOwnPath(uid, path)) {
         await q.ref.delete();
         continue;
       }

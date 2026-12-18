@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { FieldValue } from "firebase-admin/firestore";
-import { adminDb, errorResponse, HttpError, requireStudent } from "@/lib/server/firebase-admin";
+import { adminDb, errorResponse, HttpError, isOwnPath, requireStudent } from "@/lib/server/firebase-admin";
 import { bucket } from "@/lib/server/storage";
 
 /* The shared course library: a student shares one of their own files under a course code,
@@ -56,7 +56,7 @@ export async function POST(req: Request) {
 
     const file = (await db.doc(`users/${entry.ownerUid}/files/${entry.fileId}`).get()).data();
     const path = String(file?.path ?? "");
-    if (!file || !path.startsWith(`users/${entry.ownerUid}/`)) {
+    if (!file || !isOwnPath(entry.ownerUid, path)) {
       await entryRef.delete(); // the owner deleted the file: drop the stale entry
       throw new HttpError(404, "file removed");
     }

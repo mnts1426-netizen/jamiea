@@ -1,9 +1,8 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { adminDb, errorResponse, HttpError, requireStudent } from "@/lib/server/firebase-admin";
-import { bucket, keyKind } from "@/lib/server/storage";
+import { adminDb, errorResponse, HttpError, isOwnPath, requireStudent } from "@/lib/server/firebase-admin";
+import { bucket, keyKind, usedBytes } from "@/lib/server/storage";
 
-import { AggregateField } from "firebase-admin/firestore";
 import { maxSize, UPLOAD_TYPES } from "@/lib/fileTypes";
 import { limitsFor } from "@/lib/limits";
 
@@ -19,7 +18,7 @@ async function ownPath(uid: string, fileId: string): Promise<string> {
   const meta = (await adminDb().doc(`users/${uid}/files/${fileId}`).get()).data();
   if (!meta) throw new HttpError(404, "file not found");
   const path = String(meta.path);
-  if (!path.startsWith(`users/${uid}/`)) throw new HttpError(403, "forbidden");
+  if (!isOwnPath(uid, path)) throw new HttpError(403, "forbidden");
   return path;
 }
 
@@ -33,15 +32,9 @@ export async function POST(req: Request) {
       if (body.size > maxSize(body.contentType)) throw new HttpError(413, "file too big");
       // Each plan has its own storage space.
       const limitMB = limitsFor(student.plan, undefined, Date.now(), student.quota).storageMB;
-      // Only copies still in the cloud count: originals kept on the student's device take no space here.
-      const files = adminDb().collection(`users/${uid}/files`);
-      // (A filtered sum would need a composite index; the device files are read one field each and added here.)
-      const [all, local] = await Promise.all([
-        files.aggregate({ bytes: AggregateField.sum("size") }).get(),
-        files.where("device", "==", true).select("size").get(),
-      ]);
-      const onDevice = local.docs.reduce((n, d) => n + (Number(d.get("size")) || 0), 0);
-      const used = Number(all.data().bytes ?? 0) - onDevice;
+      // Counted from the storage itself, not from the file list the browser writes (which could be edited
+      // to show less). Originals kept on the student's device are no longer in storage, so they take no space.
+      const used = await usedBytes(uid);
       if (Number(used) + body.size > limitMB * 1024 * 1024) throw new HttpError(429, "storage full", { reason: "storage", limit: limitMB });
       // Storage keys accept English letters, digits and a few marks only: an Arabic name is replaced, and the
       // file keeps its real name in the student's list (saved separately by the browser).
