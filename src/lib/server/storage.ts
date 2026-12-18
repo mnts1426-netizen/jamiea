@@ -32,3 +32,16 @@ export async function downloadFile(path: string): Promise<Buffer> {
   if (error || !data) throw new HttpError(404, "file missing in storage");
   return Buffer.from(await data.arrayBuffer());
 }
+
+/** The bytes the student's folder takes in storage now, read from the storage itself. */
+export async function usedBytes(uid: string): Promise<number> {
+  const PAGE = 1000;
+  let total = 0;
+  for (let offset = 0; offset < 50 * PAGE; offset += PAGE) {
+    const { data, error } = await bucket().list(`users/${uid}`, { limit: PAGE, offset });
+    if (error) throw new HttpError(502, "storage unavailable");
+    for (const f of data ?? []) total += Number((f.metadata as { size?: number } | null)?.size) || 0;
+    if (!data || data.length < PAGE) break;
+  }
+  return total;
+}

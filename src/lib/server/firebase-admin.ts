@@ -24,13 +24,15 @@ export class HttpError extends Error {
   }
 }
 
-/** Checks the caller's sign-in token only (any account status), for the student's own account actions. */
+/** Checks the caller's sign-in token only (any account status), for the student's own account actions.
+    A token from a device that was signed out ("sign out of the other devices") is refused here too, since
+    these actions include deleting the account and downloading all its data. */
 export async function requireUser(req: Request): Promise<string> {
   const header = req.headers.get("authorization") ?? "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : "";
   if (!token) throw new HttpError(401, "missing token");
   try {
-    return (await adminAuth().verifyIdToken(token)).uid;
+    return (await adminAuth().verifyIdToken(token, true)).uid;
   } catch {
     throw new HttpError(401, "invalid token");
   }
@@ -77,6 +79,17 @@ export async function requireStudent(req: Request): Promise<Student> {
   return { uid, plan: effectivePlan(profile.plan, profile.planUntil), createdAt: created?.toMillis?.(), quota: profile.quota as Quota | undefined };
 }
 
+/** True only for a storage path directly inside the student's own folder: users/{uid}/{one name}.
+    The path comes from a file entry the student's browser can write, so a name with a slash or "..",
+    which could point into another student's folder, is refused. */
+export function isOwnPath(uid: string, path: unknown): path is string {
+  if (typeof path !== "string" || !uid) return false;
+  const prefix = `users/${uid}/`;
+  if (!path.startsWith(prefix)) return false;
+  const name = path.slice(prefix.length);
+  return name.length > 0 && name !== "." && name !== ".." && !/[\\/]/.test(name);
+}
+
 /** Reads a file the student uploaded, only from inside their own folder. */
 export async function readOwnFile(uid: string, fileId: string) {
   const snap = await adminDb().doc(`users/${uid}/files/${fileId}`).get();
@@ -89,7 +102,7 @@ export async function readOwnFile(uid: string, fileId: string) {
     return { meta, data: Buffer.from(`${meta.name}\n${meta.url ?? ""}\n\n${text}`, "utf8").toString("base64"), contentType: "text/plain" };
   }
   const path = String(meta.path);
-  if (!path.startsWith(`users/${uid}/`)) throw new HttpError(403, "forbidden");
+  if (!isOwnPath(uid, path)) throw new HttpError(403, "forbidden");
   const { downloadFile } = await import("./storage");
   const buf = await downloadFile(path);
   const contentType = String(meta.contentType);

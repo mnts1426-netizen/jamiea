@@ -61,7 +61,8 @@ export async function dropLocal(fileId: string): Promise<void> {
 export async function pdfText(file: Blob): Promise<string> {
   const pdfjs = await import("pdfjs-dist");
   pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
-  const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
+  const doc = await task.promise;
   const out: string[] = [];
   let length = 0;
   let letters = 0;
@@ -76,7 +77,7 @@ export async function pdfText(file: Blob): Promise<string> {
     length += piece.length;
     pages++;
   }
-  await doc.destroy();
+  await task.destroy();
   // A scanned book has almost no text: its pages are pictures, which only the cloud copy can show the AI.
   return pages && letters > pages * 40 ? out.join("\n").slice(0, 900_000) : "";
 }

@@ -205,3 +205,13 @@
 
 - Uploads failed because the storage check (added in batch 11) asked Firestore for a filtered sum, which needs an index the project does not have. The device files are now read one field each and added up in the server, so no index is needed.
 - Storage keys accept English letters and digits only, so a file with an Arabic name is stored under a plain name such as `file.pdf`. The student still sees the real name, which is saved separately.
+
+## 2026-12-18: Security review
+
+- A new profile may hold only the fields the sign-up page sends (email, username, name, status, role, plan, createdAt), and createdAt must be the server's time. Before this, a student could add `quota` (unlimited AI and storage), an old `createdAt`, or `referredBy` to their own profile when it was first created.
+- Names are at most 80 characters. Joining or leaving a group changes only your own name in it.
+- A file's storage path, which the browser writes, must be one name directly inside the student's own folder (no slash, no `..`).
+- The storage limit is counted from the storage itself, not from the file list the browser can edit.
+- Account actions (delete account, download my data, feedback) refuse a sign-in that "sign out of the other devices" has revoked.
+- Every page sends browser protections: it cannot be shown inside another site's frame, file types are not guessed, and location is off.
+- PDF.js moved to version 6, which fixes a flaw where a crafted PDF could run code in the page.

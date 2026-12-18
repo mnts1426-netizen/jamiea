@@ -133,7 +133,7 @@ export function Providers({ children }: { children: ReactNode }) {
           void setDoc(ref, {
             email: username ? "" : (user.email ?? ""),
             username,
-            name: user.displayName || sessionStorage.getItem("signupName") || username,
+            name: (user.displayName || sessionStorage.getItem("signupName") || username).slice(0, 80),
             status: OPEN_TESTING ? "approved" : "pending",
             role: "student",
             plan: "free",

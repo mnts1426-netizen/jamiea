@@ -1,5 +1,5 @@
 import type { DocumentReference } from "firebase-admin/firestore";
-import { adminAuth, adminDb, errorResponse, requireUser } from "@/lib/server/firebase-admin";
+import { adminAuth, adminDb, errorResponse, isOwnPath, requireUser } from "@/lib/server/firebase-admin";
 import { bucket } from "@/lib/server/storage";
 
 /* "Download my data": everything the platform keeps about the student, as one JSON file. */
@@ -22,7 +22,7 @@ async function fileLinks(uid: string): Promise<{ name: string; url: string }[]> 
   const files = await adminDb().collection(`users/${uid}/files`).get();
   const items = files.docs
     .map((d) => ({ name: String(d.data().name ?? d.id), path: String(d.data().path ?? "") }))
-    .filter((f) => f.path.startsWith(`users/${uid}/`));
+    .filter((f) => isOwnPath(uid, f.path));
   if (!items.length) return [];
   try {
     const { data } = await bucket().createSignedUrls(items.map((f) => f.path), 24 * 3600);
