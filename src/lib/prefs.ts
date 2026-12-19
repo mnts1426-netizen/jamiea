@@ -8,7 +8,7 @@ import { useAuth } from "@/components/Providers";
 /* A student's study settings (term dates, goals, budget, GPA table, references...), saved to their account
    so they follow them to every device. A copy is kept in this browser so pages can read it instantly. */
 
-export const PREF_KEYS = ["term", "goals", "budget", "gpaScale", "gpaPrev", "gradeTable4", "gradeTable5", "absenceLimit", "references", "remindersOff"] as const;
+export const PREF_KEYS = ["term", "goals", "budget", "gpaScale", "gpaPrev", "gradeTable4", "gradeTable5", "absenceLimit", "references", "remindersOff", "joy"] as const;
 export type PrefKey = (typeof PREF_KEYS)[number];
 const EVENT = "prefs-change";
 

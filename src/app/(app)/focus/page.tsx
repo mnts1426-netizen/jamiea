@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { celebrate } from "@/lib/celebrate";
 import { useI18n } from "@/components/Providers";
 import { Icon } from "@/components/Icon";
 import { AmbientPicker } from "@/components/AmbientPicker";
@@ -54,6 +55,7 @@ export default function FocusPage() {
       const points = sessionPoints({ minutes, score });
       setResult({ minutes, score, points });
       setPhase("done");
+      if (minutes >= 5) celebrate("big");
       if (minutes >= 1) {
         await addItem("sessions", {
           minutes,
