@@ -20,6 +20,8 @@ export const chatModel = (plan: string) => (plan === "premium" ? MODEL : CHAT_MO
 /** At most this many AI requests from one student in any one minute. */
 const BURST_MAX = 6;
 const BURST_MS = 60_000;
+/** Requests that cost no units (sorting a new file) still use the shared AI service: at most this many a day. */
+const FREE_DAY_MAX = 150;
 
 /** Counts one AI request against the student's 5-hour window and weekly allowance (and audio minutes),
     or refuses it with when the limit resets. Also adds it to the site-wide daily totals. */
@@ -37,6 +39,10 @@ export async function spend(student: Student, kind: UsageKind, audioMinutes = 0)
     const burstUsed = burstOpen ? (raw?.burstCount ?? 0) : 0;
     if (cost > 0 && burstUsed >= BURST_MAX)
       throw new HttpError(429, "burst limit", { reason: "burst", resetAt: raw!.burstStart! + BURST_MS, limit: BURST_MAX });
+    const today = usageDay(new Date(now));
+    const freeUsed = raw?.freeDay === today ? (raw?.freeCount ?? 0) : 0;
+    if (cost === 0 && freeUsed >= FREE_DAY_MAX)
+      throw new HttpError(429, "daily limit", { reason: "burst", resetAt: Date.parse(`${today}T00:00:00Z`) + 86_400_000, limit: FREE_DAY_MAX });
     if (cost > 0 && m.winUsed + cost > lim.window)
       throw new HttpError(429, "window limit", { reason: "window", resetAt: m.winResetAt, limit: lim.window });
     // This week's allowance is used first, then units carried over from past weeks (oldest first).
@@ -59,6 +65,8 @@ export async function spend(student: Student, kind: UsageKind, audioMinutes = 0)
       byKind: { ...m.byKind, [kind]: (m.byKind[kind] ?? 0) + Math.max(cost, 1) },
       burstStart: burstOpen ? raw!.burstStart : now,
       burstCount: burstUsed + (cost > 0 ? 1 : 0),
+      freeDay: today,
+      freeCount: freeUsed + (cost === 0 ? 1 : 0),
     };
     tx.set(ref, next);
   });
