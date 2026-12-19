@@ -43,9 +43,10 @@ import {
   type QuizQuestion,
   type Subject,
 } from "@/lib/data";
+import { COMMUNITY_OPEN } from "@/lib/community";
 
-/** The course library is hidden for now; flip to bring back "share to library". */
-const LIBRARY_ON = false;
+/** "Share to library" shows only while the course library is open (lib/community.ts). */
+const LIBRARY_ON = COMMUNITY_OPEN;
 type Tab = "files" | "sources" | "notes" | "cards" | "quizzes";
 type Tool = "mock" | "guide" | "mindmap" | "flashcards" | "translate" | "cheatsheet" | "slides" | "infographic";
 type Result =

@@ -226,3 +226,9 @@
 - Weekly recap: a card with the week's time, sessions, days studied, best day and the plant, saved as a 1080x1350 picture or shared.
 - /calm: a breathing exercise (in 4 s, hold 4 s, out 6 s, 6 rounds) and exam tips, linked from the dashboard when an exam is 2 days away or less.
 - /design-system is a reference page for building the app; it now shows only to the owner, everyone else gets "page not found".
+
+## 2026-12-19: Shorter menu, community paused
+
+- The menu goes from 19 items to 12, and no feature is removed. Pages that did the same job became tabs of one item: مكتبتي (files, summaries, quizzes), المساعد الذكي (chat, writing tools, Feynman mode), التقويم (calendar, weekly schedule) and تقدّمي (points and badges, statistics). Every old address still works; the tabs are a layout over the route groups `(ai)`, `(planner)` and `(perf)`, which do not change any address.
+- ميزانيتي moved from the study menu to the account section, under حسابي: it is the student's own business, not studying.
+- Study groups and the course library are paused (`COMMUNITY_OPEN` in `lib/community.ts`): their menu items are hidden, their pages send old links to the home page, and the server refuses new shares to the library. The owner wants them back later with tight limits, so talk between students never distracts from study or carries bad messages.
