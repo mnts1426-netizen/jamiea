@@ -2,6 +2,7 @@ import { z } from "zod";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminDb, errorResponse, HttpError, isOwnPath, requireStudent } from "@/lib/server/firebase-admin";
 import { bucket } from "@/lib/server/storage";
+import { COMMUNITY_OPEN } from "@/lib/community";
 
 /* The shared course library: a student shares one of their own files under a course code,
    and any student can open it. Entries are written by the server only, so a shared entry
@@ -23,6 +24,7 @@ export async function POST(req: Request) {
     const db = adminDb();
 
     if (body.action === "share") {
+      if (!COMMUNITY_OPEN) throw new HttpError(403, "the course library is paused");
       const file = (await db.doc(`users/${uid}/files/${body.fileId}`).get()).data();
       if (!file) throw new HttpError(404, "file not found");
       const profile = (await db.doc(`users/${uid}`).get()).data();
