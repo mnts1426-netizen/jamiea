@@ -3,10 +3,11 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "@/components/Icon";
 import { ThemePicker, ThemeToggle } from "@/components/ThemeToggle";
-import { useTheme } from "@/components/Providers";
+import { useAuth, useTheme } from "@/components/Providers";
+import NotFound from "@/app/not-found";
 import { BRAND } from "@/lib/brand";
 
-/* A review page that shows every piece of the design system, in the current mode,
+/* A review page, for the owner only, that shows every piece of the design system, in the current mode,
    plus a side-by-side comparison of both modes. It is not linked from the app. */
 
 const COLORS: { token: string; name: string; light: string; dark: string }[] = [
@@ -65,7 +66,15 @@ const ICONS: IconName[] = [
   "info", "alert", "success", "error", "help", "inbox", "cloudOff", "shield", "logout", "panel",
 ];
 
+/** Only the owner sees this page; for everyone else it is a page that does not exist. */
 export default function DesignSystemPage() {
+  const { profile, loading } = useAuth();
+  if (loading) return null;
+  if (profile?.role !== "admin") return <NotFound />;
+  return <DesignSystem />;
+}
+
+function DesignSystem() {
   const { theme } = useTheme();
   return (
     <div className="min-h-screen">

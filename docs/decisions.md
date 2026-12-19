@@ -215,3 +215,14 @@
 - Account actions (delete account, download my data, feedback) refuse a sign-in that "sign out of the other devices" has revoked.
 - Every page sends browser protections: it cannot be shown inside another site's frame, file types are not guessed, and location is off.
 - PDF.js moved to version 6, which fixes a flaw where a crafted PDF could run code in the page.
+
+## 2026-12-19: Study experience (7 ideas)
+
+- Celebrations: a short burst of confetti and a soft chime after a quiz or card round of 80% or more, a focus session of 5 minutes or more, a finished Pomodoro, a new badge, and (smaller) a finished task. Both can be turned off under مظهري, and both stay off for anyone who asks the system to reduce motion.
+- Study plant: grows from a seed to a fruiting tree with total focus minutes (30, 120, 300, 600, 1200, 2400). After 2 days away it looks thirsty, after 4 it rests; it never dies, so missing days carries no guilt.
+- The dashboard greeting reads the student's state (time of day, nearest exam, returning after a break) instead of a fixed line. Breaks are welcomed ("رجعت، حيّاك"), never blamed.
+- "وش أسوي الحين؟" suggests one next step at a time, in a fixed priority order: add a subject, upload a file, calm page before an exam tomorrow, due cards, an exam within 14 days, a late task, today's task, a focus session.
+- Pages fade in, numbers count up, and cards pop in. Animations use `backwards` fill so they leave no transform behind (a leftover transform traps fixed dialogs inside the page).
+- Weekly recap: a card with the week's time, sessions, days studied, best day and the plant, saved as a 1080x1350 picture or shared.
+- /calm: a breathing exercise (in 4 s, hold 4 s, out 6 s, 6 rounds) and exam tips, linked from the dashboard when an exam is 2 days away or less.
+- /design-system is a reference page for building the app; it now shows only to the owner, everyone else gets "page not found".

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAuth, useI18n } from "@/components/Providers";
 import { Pomodoro } from "@/components/Pomodoro";
 import { Icon, type IconName } from "@/components/Icon";
@@ -13,6 +13,12 @@ import { progress } from "@/lib/points";
 import { UsageCard } from "@/components/UsageMeters";
 import { RecoveryReminder } from "@/components/TrustGate";
 import { dualShort, fromKey, gregorianLong, hijriLong } from "@/lib/dates";
+import { useJoy } from "@/lib/dictionary-joy";
+import { celebrate } from "@/lib/celebrate";
+import { CountUp } from "@/components/CountUp";
+import { NextStep } from "@/components/NextStep";
+import { StudyPlant, plantOf } from "@/components/StudyPlant";
+import { WeekRecap } from "@/components/WeekRecap";
 
 const minutesOf = (hhmm: string) => {
   const [h, m] = hhmm.split(":").map(Number);
@@ -23,13 +29,17 @@ export default function Dashboard() {
   const { t, fmt, locale } = useI18n();
   const { user, profile } = useAuth();
   const H = t.home;
-  const subjects = useCol<Subject>("subjects").items;
+  const subjectsCol = useCol<Subject>("subjects");
+  const subjects = subjectsCol.items;
   const lectures = useCol<Lecture>("lectures").items;
   const tasksCol = useCol<Task>("tasks");
   const tasks = tasksCol.items;
   const filesCol = useCol<FileItem>("files");
   const files = filesCol.items;
-  const sessions = useCol<Session>("sessions").items;
+  const sessionsCol = useCol<Session>("sessions");
+  const sessions = sessionsCol.items;
+  const subjectsReady = subjectsCol.ready;
+  const J = useJoy();
   const subjectName = (id?: string) => subjects.find((s) => s.id === id)?.name ?? "";
 
   const [now] = useState(() => new Date());
@@ -48,6 +58,41 @@ export default function Dashboard() {
     return tasks.filter((x) => x.kind === "exam" && !x.done && x.due && x.due >= today).sort((a, b) => a.due!.localeCompare(b.due!))[0];
   }, [tasks]);
   const examDays = exam?.due ? Math.round((fromKey(exam.due).getTime() - fromKey(todayKey()).getTime()) / 864e5) : 0;
+
+  // One kind line under the greeting: an exam that is close, a welcome back, or a word for the time of day.
+  const line = useMemo(() => {
+    const g = J.greet;
+    const away = plantOf(sessions, now).away;
+    const examName = exam ? subjectName(exam.subjectId) || exam.title : "";
+    if (exam && examDays === 0) return fmt(g.examToday, { exam: examName });
+    if (exam && examDays === 1) return fmt(g.examTomorrow, { exam: examName });
+    if (sessions.length && away >= 2) return g.back;
+    if (exam && examDays <= 7) return fmt(g.examSoon, { n: examDays, exam: examName });
+    if (p.streak >= 3) return fmt(g.streak, { n: p.streak });
+    const h = now.getHours();
+    return h < 4 || h >= 23 ? g.late : h < 12 ? g.morning : h < 17 ? g.noon : g.evening;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [J, sessions, exam, examDays, p.streak, now, fmt]);
+
+  // A badge earned since the student last saw this page gets its own moment.
+  const [newBadge, setNewBadge] = useState("");
+  useEffect(() => {
+    if (!sessionsCol.ready || !tasksCol.ready || !user) return;
+    const key = `badgesSeen:${user.uid}`;
+    const got = (Object.keys(p.earned) as (keyof typeof p.earned)[]).filter((k) => p.earned[k]);
+    const seenRaw = localStorage.getItem(key);
+    const seen: string[] = seenRaw === null ? got : JSON.parse(seenRaw); // first visit on this device: nothing to announce
+    const fresh = got.find((k) => !seen.includes(k));
+    if (!fresh) return localStorage.setItem(key, JSON.stringify(got));
+    // A short pause so the page has settled before the moment plays.
+    const id = window.setTimeout(() => {
+      localStorage.setItem(key, JSON.stringify(got));
+      setNewBadge(t.fx.badge[fresh][0]);
+      celebrate("big");
+    }, 500);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionsCol.ready, tasksCol.ready, user, sessions.length, tasks]);
 
   const openTasks = tasks.filter((x) => x.kind === "task").sort((a, b) => Number(a.done) - Number(b.done)).slice(0, 5);
 
@@ -86,7 +131,8 @@ export default function Dashboard() {
             {now.getHours() < 12 ? t.greetingMorning : t.greetingEvening}
             {name ? `${locale === "ar" ? "،" : ","} ${name}` : ""}
           </h1>
-          <p className="t-sm t-muted mt-1">
+          <p className="t-md mt-1">{line}</p>
+          <p className="t-xs t-muted mt-0.5">
             {gregorianLong(now, locale)} <span aria-hidden>·</span> {hijriLong(now, locale)}
           </p>
         </div>
@@ -94,6 +140,19 @@ export default function Dashboard() {
           <span className="badge badge-primary"><Icon name="star" size={14} />{fmt(H.points, { n: p.points })}</span>
           <span className={`badge ${p.streak > 0 ? "badge-warning" : "badge-neutral"}`}><Icon name="flame" size={14} />{p.streak > 0 ? fmt(H.streak, { n: p.streak }) : H.noStreak}</span>
         </Link>
+      </div>
+
+      {newBadge && (
+        <div className="alert alert-success pop-in" role="status">
+          <Icon name="award" />
+          <span className="flex-1">{fmt(J.badge.new, { name: newBadge })}</span>
+          <Link href="/progress" className="link t-sm">{H.progress}</Link>
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-3">
+        {subjectsReady && filesCol.ready && <NextStep tasks={tasks} subjects={subjects} files={files} />}
+        <WeekRecap sessions={sessions} subjects={subjects} />
       </div>
 
       <GettingStarted />
@@ -124,13 +183,14 @@ export default function Dashboard() {
           <span className="t-sm flex items-center gap-2 font-semibold"><Icon name="calendar" size={18} className="text-warning" />{t.nextExam}</span>
           {exam ? (
             <>
-              <strong className="text-6xl leading-none tabular-nums text-warning">{examDays}</strong>
+              <strong className="text-6xl leading-none tabular-nums text-warning"><CountUp value={examDays} /></strong>
               <span className="t-sm t-muted">{examDays === 0 ? t.today : t.daysLeft}</span>
               <span className="t-sm mt-auto font-medium">
                 {exam.title}
                 {exam.subjectId ? ` · ${subjectName(exam.subjectId)}` : ""}
               </span>
               <span className="t-xs t-muted">{dualShort(fromKey(exam.due!), locale)}</span>
+              {examDays <= 2 && <Link href="/calm" className="link t-sm">{J.calm.link}</Link>}
             </>
           ) : (
             <Link href="/tasks" className="link t-sm mt-auto">{t.noExam}</Link>
@@ -143,7 +203,7 @@ export default function Dashboard() {
         <h2 id="quick-h" className="t-h3">{H.quick}</h2>
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
           {QUICK.map((q) => (
-            <Link key={q.href} href={q.href} className="card flex flex-col items-center gap-2 p-4 text-center transition-shadow hover:shadow-md">
+            <Link key={q.href} href={q.href} className="card lift flex flex-col items-center gap-2 p-4 text-center">
               <span className="grid size-11 place-items-center rounded-md bg-primary-soft text-primary"><Icon name={q.icon} size={22} /></span>
               <span className="t-sm font-medium">{q.label}</span>
             </Link>
@@ -165,7 +225,10 @@ export default function Dashboard() {
             openTasks.map((task) => (
               <button
                 key={task.id}
-                onClick={() => updateItem("tasks", task.id, { done: !task.done })}
+                onClick={() => {
+                  void updateItem("tasks", task.id, { done: !task.done });
+                  if (!task.done) celebrate("small");
+                }}
                 className="flex min-h-12 items-center gap-3 rounded-md border border-border px-3 text-start t-sm hover:bg-surface-2"
               >
                 <span className={`flex size-[22px] shrink-0 items-center justify-center rounded-sm ${task.done ? "bg-success text-on-primary" : "border-2 border-border"}`}>
@@ -202,11 +265,11 @@ export default function Dashboard() {
         </div>
       </section>
 
-      <section className="grid grid-cols-1 gap-5 md:grid-cols-3">
+      <section className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
         <div className="card flex flex-col gap-4 p-6 md:col-span-2">
           <div className="flex items-baseline justify-between">
             <h2 className="t-md font-semibold">{t.studyWeek}</h2>
-            <span className="t-h2 tabular-nums text-success">{weekTotal.toFixed(1)} <span className="t-sm">{t.hours}</span></span>
+            <span className="t-h2 tabular-nums text-success"><CountUp value={weekTotal} decimals={1} /> <span className="t-sm">{t.hours}</span></span>
           </div>
           <div className="flex h-32 items-end gap-3">
             {week.map((d, i) => (
@@ -222,6 +285,7 @@ export default function Dashboard() {
           </div>
         </div>
 
+        <StudyPlant sessions={sessions} ready={sessionsCol.ready} />
         <UsageCard />
       </section>
     </div>

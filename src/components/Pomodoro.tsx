@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { celebrate } from "@/lib/celebrate";
 import { useEffect, useRef, useState } from "react";
 import { askNotifications, notify } from "@/lib/device";
 import { useI18n } from "@/components/Providers";
@@ -70,6 +71,7 @@ export function Pomodoro() {
       if (phase === "focus") {
         finishedFocus = true;
         void addItem("sessions", { minutes: 25, day: todayKey() });
+        if (document.visibilityState === "visible") celebrate("big");
         phase = "break";
         endAt += BREAK * 1000;
       } else {

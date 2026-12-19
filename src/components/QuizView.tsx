@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useI18n } from "@/components/Providers";
 import type { QuizQuestion } from "@/lib/data";
 import { MathText } from "@/components/Markdown";
+import { celebrate } from "@/lib/celebrate";
 
 /** onCheck runs once when the student checks their answers, with the questions they got wrong. */
 export function QuizView({ questions, onCheck }: { questions: QuizQuestion[]; onCheck?: (score: number, wrong: string[]) => void }) {
@@ -54,6 +55,7 @@ export function QuizView({ questions, onCheck }: { questions: QuizQuestion[]; on
             setChecked(false);
           } else {
             setChecked(true);
+            if (questions.length && score / questions.length >= 0.8) celebrate("big");
             onCheck?.(score, questions.filter((q, i) => picked[i] !== q.answer).map((q) => `${q.question} — ${q.options[q.answer] ?? ""}`.slice(0, 300)));
           }
         }}

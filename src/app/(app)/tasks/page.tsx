@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { celebrate } from "@/lib/celebrate";
 import { useI18n } from "@/components/Providers";
 import { Icon } from "@/components/Icon";
 import { Empty, PageHeader, Tabs } from "@/components/ui";
@@ -42,6 +43,7 @@ export default function TasksPage() {
 
   // Finishing a repeating task schedules the next one.
   const toggle = async (task: Task) => {
+    if (!task.done) celebrate("small");
     await updateItem("tasks", task.id, { done: !task.done });
     if (!task.done && task.repeat && task.repeat !== "none") {
       const base = task.due && task.due > today ? task.due : today;

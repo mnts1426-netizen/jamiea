@@ -221,7 +221,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main id="main" tabIndex={-1} className="phone-main flex-1 px-4 pt-6 outline-none md:px-8">
           <OfflineNote />
           <Notices />
-          {children}
+          {/* Each page slides in softly; keyed by the address so it plays on every move. */}
+          <div key={path} className="page-in">{children}</div>
         </main>
       </div>
 
