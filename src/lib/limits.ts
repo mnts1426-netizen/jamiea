@@ -64,6 +64,9 @@ export type Meter = {
   /** The per-minute burst limit: when the current minute started and how many requests it has had. */
   burstStart?: number;
   burstCount?: number;
+  /** Requests that cost no units (sorting a new file) today, so even free requests have a daily ceiling. */
+  freeDay?: string;
+  freeCount?: number;
   /** The weekly allowance when this week started, so its unused part can be carried over. */
   weekLimit?: number;
   /** Units left over from past weeks, each lot kept until its date (two months after its week ended), oldest first. */

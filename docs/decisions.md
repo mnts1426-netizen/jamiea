@@ -215,3 +215,4 @@
 - Account actions (delete account, download my data, feedback) refuse a sign-in that "sign out of the other devices" has revoked.
 - Every page sends browser protections: it cannot be shown inside another site's frame, file types are not guessed, and location is off.
 - PDF.js moved to version 6, which fixes a flaw where a crafted PDF could run code in the page.
+- Daily ceilings for requests that cost no AI units or go to the owner: sorting a new file 150 a day, problem reports 20 a day and browser errors 50 a day per student (`src/lib/server/rate.ts`). Sorting cost nothing and had no limit at all, so one account could use up the shared free Gemini allowance.

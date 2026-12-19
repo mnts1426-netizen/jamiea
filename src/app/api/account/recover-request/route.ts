@@ -1,8 +1,8 @@
-import { createHash } from "node:crypto";
 import { z } from "zod";
 import { FieldValue } from "firebase-admin/firestore";
-import { adminAuth, adminDb, errorResponse, HttpError } from "@/lib/server/firebase-admin";
+import { adminAuth, adminDb, errorResponse } from "@/lib/server/firebase-admin";
 import { loginToEmail } from "@/lib/access";
+import { dailyLimit } from "@/lib/server/rate";
 
 /* Account recovery through support, for a student with no recovery code. Anyone may send it, so it
    is rate limited by address and by username. The owner compares the answers with the account in
@@ -18,25 +18,13 @@ const Body = z.object({
   more: z.string().trim().max(1000).default(""),
 });
 const PER_DAY = 3;
-const sha = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 32);
-
-/** Counts one request against `key` for today; throws 429 past the daily limit. */
-async function limit(key: string) {
-  const ref = adminDb().doc(`limits/${sha(`${key}:${new Date().toISOString().slice(0, 10)}`)}`);
-  const n = await adminDb().runTransaction(async (tx) => {
-    const count = Number((await tx.get(ref)).data()?.count ?? 0) + 1;
-    tx.set(ref, { count, at: Date.now() });
-    return count;
-  });
-  if (n > PER_DAY) throw new HttpError(429, "too many requests");
-}
 
 export async function POST(req: Request) {
   try {
     const body = Body.parse(await req.json());
     const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0]!.trim() || "unknown";
-    await limit(`ip:${ip}`);
-    await limit(`user:${body.username.toLowerCase()}`);
+    await dailyLimit(`ip:${ip}`, PER_DAY);
+    await dailyLimit(`user:${body.username.toLowerCase()}`, PER_DAY);
 
     let uid = "";
     try {
