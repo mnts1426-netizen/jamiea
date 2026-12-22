@@ -1,5 +1,9 @@
 "use client";
 
+import { usePref } from "@/lib/prefs";
+import { useJoy } from "@/lib/dictionary-joy";
+import { celebrate, JOY_DEFAULT, type JoySettings } from "@/lib/celebrate";
+
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useI18n, useTheme } from "@/components/Providers";
 import { ThemePicker } from "@/components/ThemeToggle";
@@ -170,6 +174,8 @@ export default function AppearancePage() {
             </div>
           </Group>
 
+          <JoyGroup />
+
           {/* The student's own university: shown only to them */}
           <Group title={L.identity} sub={L.identitySub}>
             <div className="grid gap-4 md:grid-cols-[auto_1fr]">
@@ -269,12 +275,12 @@ function Choices<V extends string | number>({ value, options, onChange, label }:
   );
 }
 
-function Toggle({ label, hint, on, onChange }: { label: string; hint: string; on: boolean; onChange: (v: boolean) => void }) {
+function Toggle({ label, hint, on, onChange }: { label: string; hint?: string; on: boolean; onChange: (v: boolean) => void }) {
   return (
     <div className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
       <div>
         <p className="t-md font-medium">{label}</p>
-        <p className="t-sm t-muted">{hint}</p>
+        {hint && <p className="t-sm t-muted">{hint}</p>}
       </div>
       <button className="switch" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} />
     </div>
@@ -290,5 +296,24 @@ function PresetSwatch({ k }: { k: PresetKey }) {
         <div className="swatch-acc h-3 w-1/2" />
       </div>
     </div>
+  );
+}
+
+/** Confetti and the celebration sound: on by default, either can be turned off. */
+function JoyGroup() {
+  const J = useJoy().settings;
+  const [joy, setJoy] = usePref<Partial<JoySettings>>("joy", {});
+  const s = { ...JOY_DEFAULT, ...joy };
+  const set = (v: Partial<JoySettings>) => {
+    setJoy({ ...s, ...v });
+    if (v.confetti || v.sound) celebrate("small");
+  };
+  return (
+    <Group title={J.title} sub={J.sub}>
+      <div className="flex flex-col divide-y divide-border">
+        <Toggle label={J.confetti} on={s.confetti} onChange={(confetti) => set({ confetti })} />
+        <Toggle label={J.sound} on={s.sound} onChange={(sound) => set({ sound })} />
+      </div>
+    </Group>
   );
 }

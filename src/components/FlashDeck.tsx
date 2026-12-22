@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { celebrate } from "@/lib/celebrate";
 import { Icon } from "@/components/Icon";
 import { MathText } from "@/components/Markdown";
 import { useI18n } from "@/components/Providers";
@@ -34,6 +35,7 @@ export function FlashDeck({ cards, onDone, extra }: { cards: DeckCard[]; onDone?
     else {
       setDone(true);
       onDone?.(round.length - nextMissed.length, round.length);
+      if ((round.length - nextMissed.length) / round.length >= 0.8) celebrate("big");
     }
   };
 

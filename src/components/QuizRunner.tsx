@@ -7,6 +7,7 @@ import { useI18n } from "@/components/Providers";
 import { ScoreRing } from "@/components/FlashDeck";
 import { usePlay } from "@/lib/dictionary-play";
 import type { QuizQuestion } from "@/lib/data";
+import { celebrate } from "@/lib/celebrate";
 
 const KEYS = ["أ", "ب", "ج", "د", "هـ", "و"];
 const KEYS_EN = ["A", "B", "C", "D", "E", "F"];
@@ -102,6 +103,7 @@ export function QuizRunner({ questions, onDone, extra }: { questions: QuizQuesti
           if (!last) return setI(i + 1);
           setDone(true);
           onDone?.(score);
+          if (questions.length && score / questions.length >= 0.8) celebrate("big");
         }}
       >
         {last ? P.shared.finish : P.shared.next}

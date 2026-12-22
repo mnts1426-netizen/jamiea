@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { PageHeader } from "@/components/ui";
 import { termSettings, termWeek } from "@/lib/study";
 import { useX } from "@/lib/dictionary-extra";
@@ -30,11 +29,7 @@ export default function SchedulePage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t.schedule} sub={x.schedule.sub} icon="clock">
-        <Link href="/calendar" className="btn btn-ghost">
-          <Icon name="calendar" size={18} /> {x.nav.calendar}
-        </Link>
-      </PageHeader>
+      <PageHeader title={t.schedule} sub={x.schedule.sub} icon="clock" />
       {term && (
         <div className="card flex flex-wrap items-end gap-4 p-5">
           <div className="flex flex-1 flex-col">
