@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminDb, errorResponse, requireUser } from "@/lib/server/firebase-admin";
+import { dailyLimit } from "@/lib/server/rate";
 
 /* "بلّغ عن مشكلة": a student's report or idea, for the owner's inbox on the admin page. */
 
@@ -15,6 +16,8 @@ export async function POST(req: Request) {
   try {
     const uid = await requireUser(req);
     const body = Body.parse(await req.json());
+    // Plenty for real reports, but one account cannot flood the owner's inbox.
+    await dailyLimit(`feedback:${uid}`, 20);
     const profile = (await adminDb().doc(`users/${uid}`).get()).data() ?? {};
     await adminDb().collection("feedback").add({
       ...body,
